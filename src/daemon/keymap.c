@@ -287,7 +287,7 @@ const key keymap[N_KEYS_EXTENDED] = {
     { 0,            -1,   KEY_NONE },
     { "profdn",     -1, KEY_CORSAIR },
     { 0,            -1,   KEY_NONE }, // "profswitch" lives here for mice, however it's patched in manually
-                                      // as the keyboard profswitch interferes and needs to be disabled first
+    // as the keyboard profswitch interferes and needs to be disabled first
 
     // Extended mouse buttons (wheel is an axis in HW, 6-8 are recognized by the OS but not present in HW)
     { "wheelup",    -1, SCAN_MOUSE | BTN_WHEELUP },
@@ -316,15 +316,15 @@ const key keymap[N_KEYS_EXTENDED] = {
 // This gets patched on top of the above in keymap_patch.c in the same order
 // The following keys are unknown and need to be added
 /*
-{ "ro",             -1, KEY_RO },
-{ "hanja",          -1, KEY_HANJA },
-{ "katahira",       -1, KEY_KATAKANAHIRAGANA },
-{ "hangul",         -1, KEY_HANGEUL },
-the G keys after G6, if they ever make another keyboard with them
-{ "yen",            -1, KEY_YEN }, // UNKNOWN
-{ "muhenkan",       -1, KEY_MUHENKAN },
-{ "henkan",         -1, KEY_HENKAN },
-*/
+ * { "ro",             -1, KEY_RO },
+ * { "hanja",          -1, KEY_HANJA },
+ * { "katahira",       -1, KEY_KATAKANAHIRAGANA },
+ * { "hangul",         -1, KEY_HANGEUL },
+ * the G keys after G6, if they ever make another keyboard with them
+ * { "yen",            -1, KEY_YEN }, // UNKNOWN
+ * { "muhenkan",       -1, KEY_MUHENKAN },
+ * { "henkan",         -1, KEY_HENKAN },
+ */
 const key keymap_bragi[N_KEYS_BRAGI_PATCH] = {
     { 0,                -1, KEY_NONE },
     { 0,                -1, KEY_NONE },
@@ -526,22 +526,22 @@ const key keymap_bragi[N_KEYS_BRAGI_PATCH] = {
 // Modified from Linux drivers/hid/usbhid/usbkbd.c, key codes replaced with keymap array indices and K95 keys added
 // Make sure the indices match the keyindex as passed to nprintkey() in notify.c
 static const short hid_codes[256] = {
-     -1,  -1,  -1,  -1,  37,  54,  52,  39,  27,  40,  41,  42,  32,  43,  44,  45, // 16
-     56,  55,  33,  34,  25,  28,  38,  29,  31,  53,  26,  51,  30,  50,  13,  14, // 32
-     15,  16,  17,  18,  19,  20,  21,  22,  82,   0,  86,  24,  64,  23,  84,  35, // 48
-     79,  80,  81,  46,  47,  12,  57,  58,  59,  36,   1,   2,   3,   4,   5,   6, // 64
-      7,   8,   9,  10,  11,  72,  73,  74,  75,  76,  77,  78,  87,  88,  89,  95, // 80
-     93,  94,  92, 102, 103, 104, 105, 106, 107, 115, 116, 117, 112, 113, 114, 108, // 96
+    -1,  -1,  -1,  -1,  37,  54,  52,  39,  27,  40,  41,  42,  32,  43,  44,  45, // 16
+    56,  55,  33,  34,  25,  28,  38,  29,  31,  53,  26,  51,  30,  50,  13,  14, // 32
+    15,  16,  17,  18,  19,  20,  21,  22,  82,   0,  86,  24,  64,  23,  84,  35, // 48
+    79,  80,  81,  46,  47,  12,  57,  58,  59,  36,   1,   2,   3,   4,   5,   6, // 64
+    7,   8,   9,  10,  11,  72,  73,  74,  75,  76,  77,  78,  87,  88,  89,  95, // 80
+    93,  94,  92, 102, 103, 104, 105, 106, 107, 115, 116, 117, 112, 113, 114, 108, // 96
     109, 110, 118, 119,  49,  69,  -2,  -2,  -2,  -2,  -2,  -2,  -2,  -2,  -2,  -2, // 112
-     -2,  -2,  -2,  -2,  -2,  -2,  -2,  -2,  98,  -2,  -2,  -2,  -2,  -2,  -2,  97, // 128
+    -2,  -2,  -2,  -2,  -2,  -2,  -2,  -2,  98,  -2,  -2,  -2,  -2,  -2,  -2,  97, // 128
     130, 131,  -1,  -1,  -1,  -2,  -1,  83,  66,  85, 145, 144,  -2,  -1,  -1,  -1, // 144
-     65,  63,  -2,  -2,  -2,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, // 160
-     -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, // 176
-     -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, // 192
-     -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, 111,  -1,  -1,  -1, // 208
+    65,  63,  -2,  -2,  -2,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, // 160
+    -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, // 176
+    -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, // 192
+    -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1, 111,  -1,  -1,  -1, // 208
     120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 136, 137, 138, 139, 140, 141, // 224
-     60,  48,  62,  61,  91,  90,  67,  68, 142, 143,  99, 101,  -2, 130, 131,  97, // 240
-     -2, 133, 134, 135,  -2,  96,  -2, 132,  -2,  -2,  71,  71,  71,  71,  -1,  -1, // 256
+    60,  48,  62,  61,  91,  90,  67,  68, 142, 143,  99, 101,  -2, 130, 131,  97, // 240
+    -2, 133, 134, 135,  -2,  96,  -2, 132,  -2,  -2,  71,  71,  71,  71,  -1,  -1, // 256
 };
 
 // There are three types of keyboard input. 6KRO, NKRO and Corsair.
@@ -617,32 +617,32 @@ static inline void handle_bragi_key_input(unsigned char* kbinput, const unsigned
         // We only care about the first byte
         // FIXME: Why?
         switch(urbinput[1]){
-        case 181:
-            SET_KEYBIT(kbinput, 125);   // next
-            break;
-        case 182:
-            SET_KEYBIT(kbinput, 126);   // prev
-            break;
-        case 183:
-            SET_KEYBIT(kbinput, 123);   // stop
-            break;
-        case 205:
-            SET_KEYBIT(kbinput, 124);   // play
-            break;
-        case 226:
-            SET_KEYBIT(kbinput, 102);   // mute
-            break;
-        case 233:
-            SET_KEYBIT(kbinput, 103);   // volup
-            break;
-        case 234:
-            SET_KEYBIT(kbinput, 104);   // voldn
-            break;
-        case 0:
-            break; // key up
-        default:
-            ckb_err("Unhandled NKRO_MEDIA_IN length %d first:0x%hhx in handle_bragi_key_input()", length, urbinput[1]);
-            break;
+            case 181:
+                SET_KEYBIT(kbinput, 125);   // next
+                break;
+            case 182:
+                SET_KEYBIT(kbinput, 126);   // prev
+                break;
+            case 183:
+                SET_KEYBIT(kbinput, 123);   // stop
+                break;
+            case 205:
+                SET_KEYBIT(kbinput, 124);   // play
+                break;
+            case 226:
+                SET_KEYBIT(kbinput, 102);   // mute
+                break;
+            case 233:
+                SET_KEYBIT(kbinput, 103);   // volup
+                break;
+            case 234:
+                SET_KEYBIT(kbinput, 104);   // voldn
+                break;
+            case 0:
+                break; // key up
+            default:
+                ckb_err("Unhandled NKRO_MEDIA_IN length %d first:0x%hhx in handle_bragi_key_input()", length, urbinput[1]);
+                break;
         }
     } else {
         ckb_err("Invalid length %d and header 0x%hhx combination in handle_bragi_key_input()", length, urbinput[0]);
@@ -763,9 +763,9 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
 
     usbdevice* kb = context;
 
-#ifdef DEBUG_USB_INPUT
+    #ifdef DEBUG_USB_INPUT
     print_urb_buffer("Input:", buffer, urblen, NULL, 0, NULL, INDEX_OF(kb, keyboard), (uchar)ep);
-#endif
+    #endif
 
     // Get first byte of the response
     uchar firstbyte = buffer[0];
@@ -798,19 +798,19 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
             // to avoid a for loop with IS_MOUSE and IS_KEYBOARD for every single input packet.
             if(kb->children[0])
                 targetkb = kb->children[0];
-#ifdef DEBUG_USB_INPUT
+            #ifdef DEBUG_USB_INPUT
             else
                 ckb_err("kb->children[0] is NULL. This is expected if a bragi WL device was just turned off.");
-#endif
+            #endif
         }
         pthread_mutex_unlock(cmutex(kb));
     }
 
     // If the response starts with CMD_GET (0x0e) for NXP, or it came from a bragi command EP, that means it needs to go to os_usbrecv()
     if(urblen == kb->out_ep_packet_size && (firstbyte == CMD_GET || (kb->protocol == PROTO_BRAGI && ep == kb->bragi_in_ep))){
-#ifdef DEBUG_USB_RECV
+        #ifdef DEBUG_USB_RECV
         print_urb_buffer("Recv:", buffer, urblen, NULL, 0, NULL, INDEX_OF(targetkb, keyboard), (uchar)ep);
-#endif
+        #endif
         int retval = pthread_mutex_lock(intmutex(targetkb));
         if(retval)
             ckb_fatal("Error locking interrupt mutex %i", retval);
@@ -845,6 +845,38 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
                         // It is easy to mix up a bragi and an hid packet with just buffer[1] == BRAGI_INPUT_HID
                         if(buffer[1] == BRAGI_INPUT_HID && urblen == 64) {
                             corsair_bragi_mousecopy(targetkb, &targetkb->input, buffer);
+
+                        } else if (
+                            IS_DARKSTAR(targetkb) &&
+                            urblen == 64 &&
+                            (buffer[0] == 0x00 || buffer[0] == 0x01) &&
+                            buffer[1] == 0x09 &&
+                            buffer[2] == 0x00 &&
+                            buffer[3] == 0x01 &&
+                            buffer[4] <= 0x03
+                        ) {
+                            // Darkstar gesture report, wired or wireless:
+                            // 0x00 = Forward, 0x01 = Backward,
+                            // 0x02 = Left,    0x03 = Right.
+                            static const int gesture_keys[4] = {
+                                MOUSE_BUTTON_FIRST + 18, // Forward: 243
+                                MOUSE_BUTTON_FIRST + 21, // Backward: 246
+                                MOUSE_BUTTON_FIRST + 20, // Left:     245
+                                MOUSE_BUTTON_FIRST + 19, // Right:    244
+                            };
+                            static const char* gesture_names[4] = {
+                                "FORWARD", "BACKWARD", "LEFT", "RIGHT"
+                            };
+                            const uchar direction = buffer[4];
+                            const int gesture_key = gesture_keys[direction];
+
+                            // Press the virtual key, then clear it. The final
+                            // inputupdate() sends the matching release.
+                            SET_KEYBIT(targetkb->input.keys, gesture_key);
+                            inputupdate(targetkb);
+                            CLEAR_KEYBIT(targetkb->input.keys, gesture_key);
+                            ckb_info("Darkstar gesture detected: %s", gesture_names[direction]);
+
                         } else {
                             if(USES_BRAGI_SHORT_REPORT(targetkb)) {
                                 if(urblen < 6) {
@@ -897,7 +929,7 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
 
                 // We need to split the bragi code because the size check needs to go first
                 if(kb->protocol == PROTO_BRAGI) {
-#define BRAGI_MEDIA_MASK 0x60
+                    #define BRAGI_MEDIA_MASK 0x60
                     // Always clear the control wheel key bits.
                     // This will enable the daemon to emulate keyup events in inputupdate_keys().
                     if (DEV_HAS_CTRLWHEEL(kb)) {
@@ -933,9 +965,9 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
                         ckb_err("Unknown bragi data received in input thread %02x from endpoint %02x", firstbyte, ep);
                     }
                 } else {
-#define NXP_STRAFE_MEDIA_WORKAROUND(kb) (kb->vendor == V_CORSAIR && kb->product == P_STRAFE)
-#define NXP_STRAFE_MEDIA_MASK 0x3e
-//#define NXP_STRAFE_VOL_MASK 0xc
+                    #define NXP_STRAFE_MEDIA_WORKAROUND(kb) (kb->vendor == V_CORSAIR && kb->product == P_STRAFE)
+                    #define NXP_STRAFE_MEDIA_MASK 0x3e
+                    //#define NXP_STRAFE_VOL_MASK 0xc
                     // Accept NKRO only if device is not active, unless it's media keys and it's an original strafe with the media key bug
                     if(firstbyte == NKRO_KEY_IN || firstbyte == NKRO_MEDIA_IN) {
                         if(!targetkb->active || (firstbyte == NKRO_MEDIA_IN && NXP_STRAFE_MEDIA_WORKAROUND(targetkb)))
@@ -1012,32 +1044,32 @@ void handle_nkro_media_keys(unsigned char* kbinput, const unsigned char* urbinpu
     CLEAR_KEYBIT(kbinput, 131);         // voldn
     for(int i = 0; i < length; i++){
         switch(urbinput[i]){
-        case 181:
-            SET_KEYBIT(kbinput, 101);   // next
-            break;
-        case 182:
-            SET_KEYBIT(kbinput, 99);    // prev
-            break;
-        case 183:
-            SET_KEYBIT(kbinput, 98);    // stop
-            break;
-        case 205:
-            SET_KEYBIT(kbinput, 100);   // play
-            break;
-        case 226:
-            SET_KEYBIT(kbinput, 97);    // mute
-            break;
-        case 233:
-            SET_KEYBIT(kbinput, 130);   // volup
-            break;
-        case 234:
-            SET_KEYBIT(kbinput, 131);   // voldn
-            break;
-        case 0: // keyup
-            break;
-        default:
-            ckb_err("Unhandled NKRO_MEDIA_IN 0x%hhx length %d in handle_nkro_media_keys()", urbinput[i], length);
-            break;
+            case 181:
+                SET_KEYBIT(kbinput, 101);   // next
+                break;
+            case 182:
+                SET_KEYBIT(kbinput, 99);    // prev
+                break;
+            case 183:
+                SET_KEYBIT(kbinput, 98);    // stop
+                break;
+            case 205:
+                SET_KEYBIT(kbinput, 100);   // play
+                break;
+            case 226:
+                SET_KEYBIT(kbinput, 97);    // mute
+                break;
+            case 233:
+                SET_KEYBIT(kbinput, 130);   // volup
+                break;
+            case 234:
+                SET_KEYBIT(kbinput, 131);   // voldn
+                break;
+            case 0: // keyup
+                break;
+            default:
+                ckb_err("Unhandled NKRO_MEDIA_IN 0x%hhx length %d in handle_nkro_media_keys()", urbinput[i], length);
+                break;
         }
     }
 }
@@ -1213,17 +1245,17 @@ void m95_mouse_translate(usbinput* kbinput, int length, const unsigned char* urb
 #define BRAGI_THREE_BYTE_MOUSE_BUTTONS 17
 
 /*
-01 00 == Left
-02 00 == Right
-04 00 == middle
-10 00 == back thumb
-08 00 == front thumb
-80 00 == DPI Up
-00 01 == Dpi Dn
-20 00 == Left Front
-40 00 == Left Back
-00 02 == sniper
-*/
+ * 01 00 == Left
+ * 02 00 == Right
+ * 04 00 == middle
+ * 10 00 == back thumb
+ * 08 00 == front thumb
+ * 80 00 == DPI Up
+ * 00 01 == Dpi Dn
+ * 20 00 == Left Front
+ * 40 00 == Left Back
+ * 00 02 == sniper
+ */
 
 // We have to do it this way, because if we patch the keymap, then we'll break standard input
 const unsigned char corsair_bragi_lut[BRAGI_MOUSE_BUTTONS] = {
@@ -1290,6 +1322,25 @@ const unsigned char scimitar_bragi_lut[BRAGI_THREE_BYTE_MOUSE_BUTTONS] = {
     0x13,
 };
 
+const unsigned char darkstar_lut[BRAGI_MOUSE_BUTTONS] = {
+    0x00, // left
+    0x01, // right
+    0x02, // middle
+    0x1e, // scroll left
+    0x1f, // scroll right
+    0x09, // thumb leftmost
+    0x08, // thumb bottom left
+    0x0c, // thumb right
+    0x0d, // thumb bottom right
+    0x0a, // thumb top left
+    0x0b, // thumb top right
+    0x05, // dpi up
+    0x06, // dpi down
+    0x16, // profile up
+    0x17, // profile down
+    0x15, // NONE
+};
+
 void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsigned char* urbinput){
     // Increment this only once, as the loop below will increment it the first time as well
     // to skip the 00 02 header.
@@ -1312,6 +1363,12 @@ void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsigned char
         buttons = BRAGI_THREE_BYTE_MOUSE_BUTTONS;
         if(kb->vendor == V_CORSAIR && kb->product == P_SCIMITAR_ELITE_BRAGI)
             lut = scimitar_bragi_lut;
+    } else if(IS_DARKSTAR(kb)) {
+        lut = darkstar_lut;
+
+        // The last LUT entry is marked NONE.
+        // Ignore it so slot 246 can represent tiltback.
+        buttons = BRAGI_MOUSE_BUTTONS - 1;
     }
 
     for(int bit = 0; bit < buttons; bit++){

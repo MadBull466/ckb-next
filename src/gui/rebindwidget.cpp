@@ -188,6 +188,15 @@ void RebindWidget::setBind(KbBind* newBind, KbProfile* newProfile){
 }
 
 void RebindWidget::setSelection(const QStringList& newSelection, bool applyPrevious){
+    // Apply changes to previous selection (if any)
+    // This must run before the animation list is repopulated: clearing animBox emits
+    // currentIndexChanged(-1), which resets every other box and would discard the change.
+    if(!selection.isEmpty() && applyPrevious){
+        QStringList previous = selection;
+        selection = QStringList();
+        applyChanges(previous, false);
+    }
+
     if(bind){
         // Populate animation list
         // FIXME: There should be a trigger to update this whenever an animation is added/removed, even if the key selection hasn't changed
@@ -195,13 +204,6 @@ void RebindWidget::setSelection(const QStringList& newSelection, bool applyPrevi
         ui->animBox->addItem(" ");
         foreach(KbAnim* anim, bind->light()->animList())
             ui->animBox->addItem(anim->name());
-    }
-
-    // Apply changes to previous selection (if any)
-    if(!selection.isEmpty() && applyPrevious){
-        QStringList previous = selection;
-        selection = QStringList();
-        applyChanges(previous, false);
     }
 
     selection = newSelection;

@@ -10,6 +10,7 @@
 #include "bragi_common.h"
 #include "utils.h"
 #include "led.h"
+#include "notify.h"
 
 // CUE polls devices every 52 seconds
 const struct timespec bragi_poll_delay = { .tv_sec = 50 };
@@ -35,6 +36,31 @@ void* bragi_poll_thread(void* ctx){
     return NULL;
 }
 
+// Log the mouse's stored tilt gesture settings. Read-only: never write here, so angles and
+// enable states configured by the user (including disabled gestures) survive reconnects.
+static void log_darkstar_gestures(usbdevice* kb){
+    static const struct {
+        uchar angle;
+        uchar enable;
+        const char* name;
+    } gestures[] = {
+        {BRAGI_DARKSTAR_TILT_FORWARD_ANGLE,  BRAGI_DARKSTAR_TILT_FORWARD_ENABLE,  "forward"},
+        {BRAGI_DARKSTAR_TILT_BACKWARD_ANGLE, BRAGI_DARKSTAR_TILT_BACKWARD_ENABLE, "backward"},
+        {BRAGI_DARKSTAR_TILT_LEFT_ANGLE,     BRAGI_DARKSTAR_TILT_LEFT_ENABLE,     "left"},
+        {BRAGI_DARKSTAR_TILT_RIGHT_ANGLE,    BRAGI_DARKSTAR_TILT_RIGHT_ENABLE,    "right"},
+    };
+    for(size_t i = 0; i < sizeof(gestures) / sizeof(gestures[0]); i++){
+        const int64_t angle = bragi_get_property(kb, gestures[i].angle);
+        const int64_t enabled = bragi_get_property(kb, gestures[i].enable);
+        if(angle >= 0 && enabled >= 0)
+            ckb_info("ckb%d: Darkstar tilt %s: angle=%" PRId64 ", enabled=%" PRId64,
+                     INDEX_OF(kb, keyboard), gestures[i].name, angle, enabled);
+        else
+            ckb_warn("ckb%d: Unable to read Darkstar tilt %s configuration",
+                     INDEX_OF(kb, keyboard), gestures[i].name);
+    }
+}
+
 static int setactive_bragi(usbdevice* kb, int active){
     if(active == BRAGI_MODE_HARDWARE){
         bragi_close_handle(kb, BRAGI_LIGHTING_HANDLE);
@@ -48,8 +74,14 @@ static int setactive_bragi(usbdevice* kb, int active){
     }
 
     clear_input_and_rgb(kb, active - 1);
+    // Darkstar gesture settings live on the mouse and are only changed by an explicit
+    // "gesture" command. Earlier builds wrote 1 to every enable property here, which
+    // silently re-enabled gestures the user had disabled; only read and log them now.
+    // Skip the Slipstream receiver itself; its Darkstar child reports the mouse's settings.
+    if(active == BRAGI_MODE_SOFTWARE && IS_DARKSTAR(kb) && !(IS_DONGLE(kb) && !kb->parent))
+        log_darkstar_gestures(kb);
     // Propagate the active status to the parent
-#warning "FIXME: On idle we should only propagate it if we're the last device left active"
+    #warning "FIXME: On idle we should only propagate it if we're the last device left active"
     if(kb->parent){
         usbdevice* p = kb->parent;
         queued_mutex_lock(dmutex(p));
@@ -118,18 +150,18 @@ static int setactive_bragi(usbdevice* kb, int active){
                 // but only on a specific K100 (fw 0.32.6, bld 0.10.45)
                 // It remains commented out for now
                 /*uchar pkt2[BRAGI_JUMBO_SIZE] = {
-                    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // header
-                    0x1b, 0x00, 0x20, 0xe7, 0xca, 0x2f, 0x88, 0x9f, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x09, 0x00,
-                    0x00, 0x01, 0x00, 0x0d, 0x00, 0x01, 0x01, 0x00, 0x04, 0x00, 0x00, 0x08, 0x06, 0x02, 0x48, 0x00,
-                    0x00, 0x00, 0x2b, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0x01, 0x00, 0x00, 0x00, 0xff, 0x02, 0x00,
-                    0x00, 0x00, 0xff, 0x72, 0x00, 0x00, 0x00, 0xff, 0x80, 0x00, 0x00, 0x00, 0xff, 0x89, 0x00, 0x00,
-                    0x00, 0xff, 0xb6, 0x00, 0x00, 0x00, 0xff, 0xb7, 0x00, 0x00, 0x00, 0xff, 0xb8, 0x00, 0x00, 0x00,
-                    0xff, 0xb9, 0x00, 0x00, 0x00, 0xff, 0xba, 0x00, 0x00, 0x00, 0xff, 0xbb, 0x00, 0x00, 0x00, 0xff,
-                    0xbc, 0x00, 0x00, 0x00, 0xff, 0xbd, 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                };
+                 *                    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // header
+                 *                    0x1b, 0x00, 0x20, 0xe7, 0xca, 0x2f, 0x88, 0x9f, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x09, 0x00,
+                 *                    0x00, 0x01, 0x00, 0x0d, 0x00, 0x01, 0x01, 0x00, 0x04, 0x00, 0x00, 0x08, 0x06, 0x02, 0x48, 0x00,
+                 *                    0x00, 0x00, 0x2b, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0x01, 0x00, 0x00, 0x00, 0xff, 0x02, 0x00,
+                 *                    0x00, 0x00, 0xff, 0x72, 0x00, 0x00, 0x00, 0xff, 0x80, 0x00, 0x00, 0x00, 0xff, 0x89, 0x00, 0x00,
+                 *                    0x00, 0xff, 0xb6, 0x00, 0x00, 0x00, 0xff, 0xb7, 0x00, 0x00, 0x00, 0xff, 0xb8, 0x00, 0x00, 0x00,
+                 *                    0xff, 0xb9, 0x00, 0x00, 0x00, 0xff, 0xba, 0x00, 0x00, 0x00, 0xff, 0xbb, 0x00, 0x00, 0x00, 0xff,
+                 *                    0xbc, 0x00, 0x00, 0x00, 0xff, 0xbd, 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            };
 
-                if(bragi_write_to_handle(kb, pkt2, BRAGI_2ND_LIGHTING_HANDLE, sizeof(pkt2), 0x48))
-                    return 1;*/
+            if(bragi_write_to_handle(kb, pkt2, BRAGI_2ND_LIGHTING_HANDLE, sizeof(pkt2), 0x48))
+                return 1;*/
             }
         }
     } else if(light) {
@@ -138,10 +170,68 @@ static int setactive_bragi(usbdevice* kb, int active){
     return 0;
 }
 
+// Called with dmutex held. Use the mouse's command node, including for Slipstream
+// children: the Bragi transport adds the child ID when forwarding to the receiver.
+void cmd_gesture_bragi(usbdevice* kb, int nnumber, const char* request)
+{
+    static const uchar properties[] = {
+        BRAGI_DARKSTAR_TILT_FORWARD_ANGLE, BRAGI_DARKSTAR_TILT_FORWARD_ENABLE,
+        BRAGI_DARKSTAR_TILT_BACKWARD_ANGLE, BRAGI_DARKSTAR_TILT_BACKWARD_ENABLE,
+        BRAGI_DARKSTAR_TILT_LEFT_ANGLE, BRAGI_DARKSTAR_TILT_LEFT_ENABLE,
+        BRAGI_DARKSTAR_TILT_RIGHT_ANGLE, BRAGI_DARKSTAR_TILT_RIGHT_ENABLE,
+    };
+    // gesture <request ID>:<field>[:<new value>]
+    const size_t id_len = strspn(request, "0123456789");
+    if(nnumber < 0 || nnumber >= OUTFIFO_MAX || !id_len || id_len > 10 || request[id_len] != ':')
+        return;
+    const char* field = request + id_len + 1;
+    const int index = *field - '0';
+    if(index < 0 || index >= (int)sizeof(properties) || (field[1] && field[1] != ':'))
+        return;
+
+    const int is_angle = index % 2 == 0;
+    const int writing = field[1] == ':';
+    const char* status = "ok";
+    int64_t actual = -1;
+    if(kb->protocol != PROTO_BRAGI || !IS_DARKSTAR(kb) || (!kb->parent && IS_DONGLE(kb))){
+        status = "unsupported";
+    } else if(!kb->active || NEEDS_FW_UPDATE(kb)){
+        status = "inactive";
+    } else {
+        int value = -1;
+        if(writing){
+            const char* text = field + 2;
+            if(is_angle && text[0] >= '1' && text[0] <= '8' && text[1] == '0' && !text[2])
+                value = (text[0] - '0') * 10;
+            else if(!is_angle && (text[0] == '0' || text[0] == '1') && !text[1])
+                value = text[0] - '0';
+        }
+        if(writing && value < 0){
+            status = "invalid";
+        } else {
+            const uchar property = properties[index];
+            const int write_failed = writing && bragi_set_property(kb, property, value);
+            // Even on a rejected write, report the current value if it can be read.
+            actual = bragi_get_property(kb, property);
+            if(actual < 0 || (!is_angle && actual > 1))
+                actual = -1;
+            if(write_failed || (writing && actual >= 0 && actual != value))
+                status = "write-failed";
+            else if(actual < 0)
+                status = "read-failed";
+        }
+    }
+
+    // Keep USB I/O outside the input lock so ordinary mouse input can keep flowing.
+    queued_mutex_lock(imutex(kb));
+    nprintf(kb, nnumber, NULL, "gesture %.*s %d %s %" PRId64 "\n", (int)id_len, request, index, status, actual);
+    queued_mutex_unlock(imutex(kb));
+}
+
 // Dear compiler, please emit a bswap and an shr. Thank you!
 static inline uint32_t bragi_fwver_bswap(uint32_t fwv){
     return ((((fwv) & 0xff000000) >> 24) | (((fwv) & 0x00ff0000) >>  8) |
-        (((fwv) & 0x0000ff00) <<  8) | (((fwv) & 0x000000ff) << 24)) >> 8;
+    (((fwv) & 0x0000ff00) <<  8) | (((fwv) & 0x000000ff) << 24)) >> 8;
 }
 
 static int start_bragi_common(usbdevice* kb){

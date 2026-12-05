@@ -6,6 +6,7 @@
 #include <QTimer>
 #include "ckbsettings.h"
 #include "fwupgradedialog.h"
+#include "gesturewidget.h"
 #include "kbfirmware.h"
 #include "kbwidget.h"
 #include "kblightwidget.h"
@@ -73,6 +74,15 @@ KbWidget::KbWidget(QWidget *parent, Kb *_device, XWindowDetector* windowDetector
     // If we have a DARK CORE or Dark Core SE, then change the performance tab accordingly
     if(device->model() == KeyMap::DARKCORE)
         ui->mPerfWidget->setDarkCore();
+
+    if(device->model() == KeyMap::DARKSTAR){
+        ui->mPerfWidget->setDarkStar();
+        // The Slipstream receiver also reports the darkstar model; gestures are configured
+        // on its paired mouse, which appears as a separate device.
+        if(!device->features.contains("dongle"))
+            ui->tabWidget->insertTab(ui->tabWidget->indexOf(ui->devTab),
+                                     new GestureWidget(device, ui->tabWidget), tr("Gestures"));
+    }
 
     // If the device is supports it, show the battery
     if(device->features.contains("battery")){

@@ -274,6 +274,16 @@ void Kb::updateBattery(){
     cmd.flush();
 }
 
+bool Kb::requestGestureSetting(uint requestId, int field, int value){
+    if(_model != KeyMap::DARKSTAR || features.contains("dongle") || !cmd.isOpen() || field < 0 || field > 7)
+        return false;
+    QByteArray request = QString("\n@%1 gesture %2:%3").arg(notifyNumber).arg(requestId).arg(field).toLatin1();
+    if(value >= 0)
+        request += ':' + QByteArray::number(value);
+    request += '\n';
+    return cmd.write(request) == request.size() && cmd.flush();
+}
+
 void Kb::dither(bool newDither){
     if(newDither == _dither)
         return;
@@ -573,6 +583,13 @@ void Kb::readNotify(const QString& line){
             mode->bind()->keyEvent(keyName, keyPressed);
         }
         deviceIdleTimer.start();
+    } else if(components[0] == "gesture" && _model == KeyMap::DARKSTAR && components.size() == 5){
+        bool idOk, fieldOk, valueOk;
+        const uint id = components[1].toUInt(&idOk);
+        const int field = components[2].toInt(&fieldOk);
+        const int value = components[4].toInt(&valueOk);
+        if(idOk && fieldOk && valueOk && field >= 0 && field < 8 && value >= -1 && value <= 0xffffff)
+            emit gestureSettingReceived(id, field, components[3], value);
     } else if (components[0] == "battery"){
         QStringList bComponents = components[1].split(':');
         if(bComponents.length() != 2)

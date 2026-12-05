@@ -18,6 +18,8 @@ Major features:
 - Multiple profiles/modes with hardware save function
 - Adjustable mouse DPI with ability to change DPI on button press
 
+[Corsair Darkstar tilt gesture setup and validation](src/daemon/darkstar-gestures.md).
+
 ### Important information regarding macOS
 macOS is no longer officially supported. For more information, please refer to [issue #660](https://github.com/ckb-next/ckb-next/issues/660).
 

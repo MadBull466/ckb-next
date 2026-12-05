@@ -1,0 +1,31 @@
+# Darkstar tilt gestures
+
+Use the four **Tilt** controls on the **Binding** tab to assign actions for the current mode. Bindings are saved with the profile. Use the **Gestures** tab to read and configure each direction's enable state and activation angle.
+
+The mouse's `cmd` FIFO accepts `@<notify> gesture <request ID>:<field>` to read and `@<notify> gesture <request ID>:<field>:<value>` to write. The decimal request ID has one to ten digits and is echoed back so the GUI can discard late replies. Use the Darkstar child device's FIFO for Slipstream. The Bragi transport sends requests via the receiver with the child's address.
+
+| Direction | Binding key (slot) | Angle field (property) | Enable field (property) |
+| --- | --- | --- | --- |
+| Forward | `tiltforward` (243) | 0 (`0xB7`) | 1 (`0xBB`) |
+| Backward | `tiltback` (246) | 2 (`0xB8`) | 3 (`0xBC`) |
+| Left | `tiltleft` (245) | 4 (`0xB9`) | 5 (`0xBD`) |
+| Right | `tiltright` (244) | 6 (`0xBA`) | 7 (`0xBE`) |
+
+Angles accept 10 through 80 in steps of 10. Enable values are 0 and 1. The reply is `gesture <request ID> <field> <status> <value>` on the selected notify FIFO. Status is `ok`, `unsupported`, `inactive`, `invalid`, `read-failed` or `write-failed`. A value of `-1` means there is no confirmed value. After a write attempt, the daemon reads the property back and returns the actual value when available.
+
+Angles and enable states are stored on the mouse and apply to all profiles. This is a deliberate device-level choice: the mouse already keeps them across power cycles, other hosts and iCUE see the same values, and storing them per profile would mean writing them on every profile or mode switch. Selecting another profile, loading an older profile, connecting the mouse, or entering software mode sends no gesture property writes. A direction disabled on the mouse needs to be enabled explicitly in **Gestures** before it can trigger its binding.
+
+Earlier builds on this branch wrote `1` to all four enable properties whenever the mouse entered software mode. That silently re-enabled any gesture the user had disabled, so it was removed. On entering software mode the daemon now only reads the eight properties and logs them (`Darkstar tilt <direction>: angle=…, enabled=…`). A mouse that has never had its gestures enabled, by iCUE or an earlier build, will therefore start with them disabled until they are enabled in **Gestures**.
+
+The Slipstream receiver also reports the `darkstar` model. The **Gestures** tab is hidden for it, and the daemon answers `unsupported` to gesture requests sent to the receiver's own FIFO.
+
+Windows USB captures confirm writes to forward angle `0xB7` in degrees and writes to right angle `0xBA`. Backward and left angle assignments and the effects of clearing each enable property need independent hardware verification. Check that all values persist across power cycles on both transports and that toggling a direction takes effect immediately.
+
+## Manual checks
+
+1. Connect over wired USB. Open **Gestures** and compare all eight values with the mouse's known settings. Adjust every angle and toggle every enable state one at a time. Refresh and confirm only the selected property changed and the physical gesture responds accordingly.
+2. In **Binding**, give each direction a distinct action. Include a keyboard output and a non-keyboard action such as a mode switch or a macro. Check that each tilt triggers the correct action once and that buttons, movement, scrolling, DPI and lighting still work. Disable one direction and confirm its binding remains saved.
+3. Create two modes with different tilt bindings. Switch modes and restart the GUI to confirm bindings follow the active mode and native settings stay shared. Load a profile created before gesture support and check its existing bindings.
+4. Leave one direction disabled and set two different angles. Reconnect, restart the daemon, and then fully power-cycle the mouse. Confirm that the values and bindings return and the disabled gesture stays disabled.
+5. Repeat over Slipstream. Check that changes target the mouse and keep working after sleep and reconnect. Switch back to USB and compare settings.
+6. Disconnect during a read or write and confirm the GUI remains responsive. Reconnect and reopen **Gestures** to read the mouse's current values. With an older daemon, check that a missing reply leaves the controls unavailable and offers a refresh.

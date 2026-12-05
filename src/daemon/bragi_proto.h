@@ -24,6 +24,7 @@
 #define BRAGI_RADIO_BLD_VER 0x16
 #define BRAGI_DPI_INDEX     0x1E
 #define BRAGI_DPI_MASK      0x1F
+#define BRAGI_DPI_COMBINED  0x20
 #define BRAGI_DPI_X         0x21
 #define BRAGI_DPI_Y         0x22
 #define BRAGI_DPI0_COLOR    0x2F
@@ -82,5 +83,18 @@
 
 // Errors
 #define BRAGI_ERROR_NOTSUPPORTED 0x05
+
+// Darkstar RGB Wireless tilt gestures.
+// Angle values are degrees (10-80).
+// Gesture event codes: 0x00 forward, 0x01 backward, 0x02 left, 0x03 right.
+#define BRAGI_DARKSTAR_TILT_FORWARD_ANGLE   0xB7
+#define BRAGI_DARKSTAR_TILT_BACKWARD_ANGLE  0xB8
+#define BRAGI_DARKSTAR_TILT_LEFT_ANGLE      0xB9
+#define BRAGI_DARKSTAR_TILT_RIGHT_ANGLE     0xBA
+
+#define BRAGI_DARKSTAR_TILT_FORWARD_ENABLE  0xBB
+#define BRAGI_DARKSTAR_TILT_BACKWARD_ENABLE 0xBC
+#define BRAGI_DARKSTAR_TILT_LEFT_ENABLE     0xBD
+#define BRAGI_DARKSTAR_TILT_RIGHT_ENABLE    0xBE
 
 #endif // BRAGI_PROTO_H
