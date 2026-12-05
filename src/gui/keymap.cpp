@@ -611,6 +611,12 @@ static const Key IronclawWirelessKeys[] = {
 
 // Mouse map - Darkstar RGB Wireless
 static const Key DarkstarKeys[] = {
+        // Gesture controls sit below the thumb buttons, clear of the mouse overlay.
+        {nullptr, "Tilt Forward",  "tiltforward", 0,  42, 14, 11, false, true},
+        {nullptr, "Tilt Backward", "tiltback",    14, 42, 14, 11, false, true},
+        {nullptr, "Tilt Left",     "tiltleft",    0,  54, 14, 11, false, true},
+        {nullptr, "Tilt Right",    "tiltright",   14, 54, 14, 11, false, true},
+
         {nullptr, "Left Mouse",   "mouse1",     36, 2,  8,  28, false, true},
         {nullptr, "Right Mouse",  "mouse2",     54, 2,  8,  28, false, true},
 

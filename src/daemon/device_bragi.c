@@ -10,6 +10,7 @@
 #include "bragi_common.h"
 #include "utils.h"
 #include "led.h"
+#include "notify.h"
 
 // CUE polls devices every 52 seconds
 const struct timespec bragi_poll_delay = { .tv_sec = 50 };
@@ -35,7 +36,30 @@ void* bragi_poll_thread(void* ctx){
     return NULL;
 }
 
-static void configure_darkstar_gestures(usbdevice* kb);
+// Log the mouse's stored tilt gesture settings. Read-only: never write here, so angles and
+// enable states configured by the user (including disabled gestures) survive reconnects.
+static void log_darkstar_gestures(usbdevice* kb){
+    static const struct {
+        uchar angle;
+        uchar enable;
+        const char* name;
+    } gestures[] = {
+        {BRAGI_DARKSTAR_TILT_FORWARD_ANGLE,  BRAGI_DARKSTAR_TILT_FORWARD_ENABLE,  "forward"},
+        {BRAGI_DARKSTAR_TILT_BACKWARD_ANGLE, BRAGI_DARKSTAR_TILT_BACKWARD_ENABLE, "backward"},
+        {BRAGI_DARKSTAR_TILT_LEFT_ANGLE,     BRAGI_DARKSTAR_TILT_LEFT_ENABLE,     "left"},
+        {BRAGI_DARKSTAR_TILT_RIGHT_ANGLE,    BRAGI_DARKSTAR_TILT_RIGHT_ENABLE,    "right"},
+    };
+    for(size_t i = 0; i < sizeof(gestures) / sizeof(gestures[0]); i++){
+        const int64_t angle = bragi_get_property(kb, gestures[i].angle);
+        const int64_t enabled = bragi_get_property(kb, gestures[i].enable);
+        if(angle >= 0 && enabled >= 0)
+            ckb_info("ckb%d: Darkstar tilt %s: angle=%" PRId64 ", enabled=%" PRId64,
+                     INDEX_OF(kb, keyboard), gestures[i].name, angle, enabled);
+        else
+            ckb_warn("ckb%d: Unable to read Darkstar tilt %s configuration",
+                     INDEX_OF(kb, keyboard), gestures[i].name);
+    }
+}
 
 static int setactive_bragi(usbdevice* kb, int active){
     if(active == BRAGI_MODE_HARDWARE){
@@ -50,9 +74,12 @@ static int setactive_bragi(usbdevice* kb, int active){
     }
 
     clear_input_and_rgb(kb, active - 1);
-    // Enable the Darkstar's four tilt gestures in software mode.
-    if(active == BRAGI_MODE_SOFTWARE && IS_DARKSTAR(kb))
-        configure_darkstar_gestures(kb);
+    // Darkstar gesture settings live on the mouse and are only changed by an explicit
+    // "gesture" command. Earlier builds wrote 1 to every enable property here, which
+    // silently re-enabled gestures the user had disabled; only read and log them now.
+    // Skip the Slipstream receiver itself; its Darkstar child reports the mouse's settings.
+    if(active == BRAGI_MODE_SOFTWARE && IS_DARKSTAR(kb) && !(IS_DONGLE(kb) && !kb->parent))
+        log_darkstar_gestures(kb);
     // Propagate the active status to the parent
     #warning "FIXME: On idle we should only propagate it if we're the last device left active"
     if(kb->parent){
@@ -143,77 +170,62 @@ static int setactive_bragi(usbdevice* kb, int active){
     return 0;
 }
 
-static void configure_darkstar_gestures(usbdevice* kb)
+// Called with dmutex held. Use the mouse's command node, including for Slipstream
+// children: the Bragi transport adds the child ID when forwarding to the receiver.
+void cmd_gesture_bragi(usbdevice* kb, int nnumber, const char* request)
 {
-    static const struct {
-        uchar angle_property;
-        uchar enable_property;
-        const char* name;
-    } gestures[] = {
-        {
-            BRAGI_DARKSTAR_TILT_FORWARD_ANGLE,
-            BRAGI_DARKSTAR_TILT_FORWARD_ENABLE,
-            "forward"
-        },
-        {
-            BRAGI_DARKSTAR_TILT_BACKWARD_ANGLE,
-            BRAGI_DARKSTAR_TILT_BACKWARD_ENABLE,
-            "backward"
-        },
-        {
-            BRAGI_DARKSTAR_TILT_LEFT_ANGLE,
-            BRAGI_DARKSTAR_TILT_LEFT_ENABLE,
-            "left"
-        },
-        {
-            BRAGI_DARKSTAR_TILT_RIGHT_ANGLE,
-            BRAGI_DARKSTAR_TILT_RIGHT_ENABLE,
-            "right"
-        },
+    static const uchar properties[] = {
+        BRAGI_DARKSTAR_TILT_FORWARD_ANGLE, BRAGI_DARKSTAR_TILT_FORWARD_ENABLE,
+        BRAGI_DARKSTAR_TILT_BACKWARD_ANGLE, BRAGI_DARKSTAR_TILT_BACKWARD_ENABLE,
+        BRAGI_DARKSTAR_TILT_LEFT_ANGLE, BRAGI_DARKSTAR_TILT_LEFT_ENABLE,
+        BRAGI_DARKSTAR_TILT_RIGHT_ANGLE, BRAGI_DARKSTAR_TILT_RIGHT_ENABLE,
     };
+    // gesture <request ID>:<field>[:<new value>]
+    const size_t id_len = strspn(request, "0123456789");
+    if(nnumber < 0 || nnumber >= OUTFIFO_MAX || !id_len || id_len > 10 || request[id_len] != ':')
+        return;
+    const char* field = request + id_len + 1;
+    const int index = *field - '0';
+    if(index < 0 || index >= (int)sizeof(properties) || (field[1] && field[1] != ':'))
+        return;
 
-    // Read and log existing configuration.
-    // Never overwrite the user's configured angles.
-    for(size_t i = 0; i < sizeof(gestures) / sizeof(gestures[0]); i++){
-        int64_t angle = bragi_get_property(kb, gestures[i].angle_property);
-        int64_t enabled = bragi_get_property(kb, gestures[i].enable_property);
-
-        if(angle >= 0 && enabled >= 0) {
-            ckb_info(
-                "ckb%d: Darkstar tilt %s: angle=%" PRId64
-                ", enabled=%" PRId64,
-                INDEX_OF(kb, keyboard),
-                     gestures[i].name,
-                     angle,
-                     enabled
-            );
+    const int is_angle = index % 2 == 0;
+    const int writing = field[1] == ':';
+    const char* status = "ok";
+    int64_t actual = -1;
+    if(kb->protocol != PROTO_BRAGI || !IS_DARKSTAR(kb) || (!kb->parent && IS_DONGLE(kb))){
+        status = "unsupported";
+    } else if(!kb->active || NEEDS_FW_UPDATE(kb)){
+        status = "inactive";
+    } else {
+        int value = -1;
+        if(writing){
+            const char* text = field + 2;
+            if(is_angle && text[0] >= '1' && text[0] <= '8' && text[1] == '0' && !text[2])
+                value = (text[0] - '0') * 10;
+            else if(!is_angle && (text[0] == '0' || text[0] == '1') && !text[1])
+                value = text[0] - '0';
+        }
+        if(writing && value < 0){
+            status = "invalid";
         } else {
-            ckb_warn(
-                "ckb%d: Unable to read Darkstar %s gesture configuration",
-                INDEX_OF(kb, keyboard),
-                     gestures[i].name
-            );
+            const uchar property = properties[index];
+            const int write_failed = writing && bragi_set_property(kb, property, value);
+            // Even on a rejected write, report the current value if it can be read.
+            actual = bragi_get_property(kb, property);
+            if(actual < 0 || (!is_angle && actual > 1))
+                actual = -1;
+            if(write_failed || (writing && actual >= 0 && actual != value))
+                status = "write-failed";
+            else if(actual < 0)
+                status = "read-failed";
         }
     }
 
-    // Replicate the gesture-enable writes observed during
-    // iCUE initialization, including their original order.
-    static const uchar enable_order[] = {
-        BRAGI_DARKSTAR_TILT_LEFT_ENABLE,
-        BRAGI_DARKSTAR_TILT_RIGHT_ENABLE,
-        BRAGI_DARKSTAR_TILT_FORWARD_ENABLE,
-        BRAGI_DARKSTAR_TILT_BACKWARD_ENABLE,
-    };
-
-    for(size_t i = 0; i < sizeof(enable_order) / sizeof(enable_order[0]); i++){
-        if(bragi_set_property(kb, enable_order[i], 1)) {
-            ckb_warn(
-                "ckb%d: Failed to enable Darkstar gesture property 0x%02hhx",
-                INDEX_OF(kb, keyboard),
-                     enable_order[i]
-            );
-        }
-    }
+    // Keep USB I/O outside the input lock so ordinary mouse input can keep flowing.
+    queued_mutex_lock(imutex(kb));
+    nprintf(kb, nnumber, NULL, "gesture %.*s %d %s %" PRId64 "\n", (int)id_len, request, index, status, actual);
+    queued_mutex_unlock(imutex(kb));
 }
 
 // Dear compiler, please emit a bswap and an shr. Thank you!

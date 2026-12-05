@@ -11,6 +11,7 @@
 
 static const char* const cmd_strings[CMD_COUNT - 1] = {
     // NONE is implicit
+    "gesture",
     "delay",
     "mode",
     "switch",
@@ -134,6 +135,10 @@ int readcmd(usbdevice* kb, char* line){
                 || ((!HAS_FEATURES(kb, FEAT_BIND) && (command == BIND || command == UNBIND || command == REBIND || command == MACRO || command == DELAY))
                            || (!HAS_FEATURES(kb, FEAT_NOTIFY) && command == NOTIFY))){
             next_loop:
+            continue;
+        }
+        if(command == GESTURE){
+            cmd_gesture_bragi(kb, notifynumber, word);
             continue;
         }
         // Reject anything not related to fwupdate if device has a bricked FW

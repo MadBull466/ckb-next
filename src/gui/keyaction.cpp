@@ -56,6 +56,8 @@ QString KeyAction::defaultAction(const QString& key, KeyMap::Model model){
     // So are thumbgrid buttons
     if(key.startsWith("thumb"))
         return "";
+    if(model == KeyMap::DARKSTAR && key.startsWith("tilt"))
+        return "";
     // TODO: default action for MR
     if(key == "mr")
         return "";

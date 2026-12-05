@@ -663,7 +663,9 @@ void KeyWidget::paintGL(){
 
             // Print the key's friendly name (with some exceptions)
             QString keyName = KbBind::globalRemap(key.name);
-            QString name = key.friendlyName(false).split(" ").last();
+            QString name = key.friendlyName(false);
+            if(model != KeyMap::DARKSTAR || strncmp(key.name, "tilt", 4))
+                name = name.split(" ").last();
             name = keyNames.value(keyName, name);
 
             if(model == KeyMap::SABRE && keyName == "thumb1")

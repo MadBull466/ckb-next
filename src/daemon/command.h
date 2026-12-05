@@ -14,8 +14,9 @@ typedef enum {
 // Command operations
 typedef enum {
     // Special - handled by readcmd, no device functions
-    NONE        = -11,
-    DELAY       = -10,   CMD_FIRST = DELAY,
+    NONE        = -12,
+    GESTURE     = -11,   CMD_FIRST = GESTURE,
+    DELAY       = -10,
     MODE        = -9,
     SWITCH      = -8,
     LAYOUT      = -7,

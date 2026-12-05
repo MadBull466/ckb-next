@@ -72,6 +72,7 @@ int start_dev(usbdevice* kb, int makeactive);
 int start_kb_legacy(usbdevice* kb, int makeactive);
 int start_mouse_legacy(usbdevice* kb, int makeactive);
 int start_mouse_bragi(usbdevice* kb, int makeactive);
+void cmd_gesture_bragi(usbdevice* kb, int nnumber, const char* request);
 int start_keyboard_bragi(usbdevice* kb, int makeactive);
 int start_dongle_bragi(usbdevice* kb, int makeactive);
 
