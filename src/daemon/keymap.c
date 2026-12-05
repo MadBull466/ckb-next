@@ -1288,6 +1288,7 @@ const unsigned char scimitar_bragi_lut[BRAGI_THREE_BYTE_MOUSE_BUTTONS] = {
     0x11,
     0x12,
     0x13,
+};
 
 const unsigned char darkstar_lut[BRAGI_MOUSE_BUTTONS] = {
     0x00, // left
