@@ -54,6 +54,21 @@ sudo systemctl enable --now ckb-next-daemon.service
 
 The fork includes wireless battery reporting. The separate battery LED script and its custom udev rule are optional and can be skipped.
 
+### Updating
+
+To install a newer version, pull the changes, rebuild, and restart the daemon. `systemctl enable --now` does not restart a daemon that is already running, so the old one would keep running without this step. Then close the GUI:
+
+```bash
+cd ckb-next
+git pull
+cmake --build build --parallel
+sudo cmake --install build
+sudo systemctl restart ckb-next-daemon.service
+ckb-next --close
+```
+
+Reopen ckb-next from the application menu.
+
 **ckb-next** is an open-source driver for Corsair keyboards and mice. It aims to bring the features of Corsair's proprietary CUE software to Linux operating systems. This project is currently a work in progress, but it already supports much of the same functionality, including full RGB animations. More features are coming soon. Testing and bug reports are appreciated!
 
 > __DISCLAIMER__: ckb-next is not an official Corsair product. It is licensed under the GNU General Public License (version 2) in the hope that it will be useful, but with NO WARRANTY of any kind.
