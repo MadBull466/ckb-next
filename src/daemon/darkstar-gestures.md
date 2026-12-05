@@ -19,7 +19,7 @@ Earlier builds on this branch wrote `1` to all four enable properties whenever t
 
 The Slipstream receiver also reports the `darkstar` model. The **Gestures** tab is hidden for it, and the daemon answers `unsupported` to gesture requests sent to the receiver's own FIFO.
 
-Windows USB captures confirm writes to forward angle `0xB7` in degrees and writes to right angle `0xBA`. Backward and left angle assignments and the effects of clearing each enable property need independent hardware verification. Check that all values persist across power cycles on both transports and that toggling a direction takes effect immediately.
+All eight property assignments are verified on a Corsair Darkstar. Windows USB captures first showed writes to forward angle `0xB7` in degrees and to right angle `0xBA`. Hardware testing then confirmed the backward and left angle properties, and that clearing an enable property stops that gesture. All values persist across reconnects, daemon restarts and full power cycles over both wired USB and Slipstream. The manual checks below remain useful for re-testing after changes.
 
 ## Manual checks
 
