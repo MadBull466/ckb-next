@@ -12,6 +12,48 @@
 >
 > See [Darkstar tilt gesture setup and validation](src/daemon/darkstar-gestures.md) for details.
 
+## Install ckb-next with Corsair Darkstar support
+
+These instructions are for CachyOS, Arch Linux, and other Arch-based distributions using systemd. They install the Darkstar fork's GUI and daemon together.
+
+If you already installed `ckb-next` or `ckb-next-git` through your package manager, close the app and remove that package before installing the fork.
+
+### 1. Install the build dependencies
+
+```bash
+sudo pacman -S --needed base-devel git cmake libsystemd libpulse \
+  libxcb xcb-util-wm qt6-base qt6-tools quazip-qt6 qt6-wayland wayland-protocols
+```
+
+### 2. Build and install the Darkstar branch
+
+```bash
+git clone --branch darkstar-gyro https://github.com/MadBull466/ckb-next.git
+cd ckb-next
+
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/usr -DUSE_WAYLAND=ON
+cmake --build build --parallel
+sudo cmake --install build
+```
+
+### 3. Start the daemon
+
+```bash
+sudo systemctl daemon-reload
+sudo udevadm control --reload-rules
+sudo systemctl enable --now ckb-next-daemon.service
+```
+
+### 4. Connect and configure the mouse
+
+1. Connect the Darkstar by USB, or plug in its paired Slipstream receiver and switch the mouse to 2.4 GHz mode.
+2. Open ckb-next from the application menu as your regular desktop user.
+3. Select the Darkstar and open **Gestures**. Enable the directions you want and set their activation angles.
+4. Open **Binding**, select a Tilt control, and assign an action. Bindings are saved with the active profile and mode. Angle and enable settings are stored on the mouse.
+
+The fork includes wireless battery reporting. The separate battery LED script and its custom udev rule are optional and can be skipped.
+
 **ckb-next** is an open-source driver for Corsair keyboards and mice. It aims to bring the features of Corsair's proprietary CUE software to Linux operating systems. This project is currently a work in progress, but it already supports much of the same functionality, including full RGB animations. More features are coming soon. Testing and bug reports are appreciated!
 
 > __DISCLAIMER__: ckb-next is not an official Corsair product. It is licensed under the GNU General Public License (version 2) in the hope that it will be useful, but with NO WARRANTY of any kind.
