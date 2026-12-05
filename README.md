@@ -25,10 +25,10 @@ sudo pacman -S --needed base-devel git cmake libsystemd libpulse \
   libxcb xcb-util-wm qt6-base qt6-tools quazip-qt6 qt6-wayland wayland-protocols
 ```
 
-### 2. Build and install the Darkstar branch
+### 2. Build and install the Darkstar fork
 
 ```bash
-git clone --branch darkstar-gyro https://github.com/MadBull466/ckb-next.git
+git clone https://github.com/MadBull466/ckb-next.git
 cd ckb-next
 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
