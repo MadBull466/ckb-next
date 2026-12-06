@@ -9,6 +9,7 @@
 #include "keywidget.h"
 
 class QCheckBox;
+class QHBoxLayout;
 class QSpinBox;
 class KbPerf;
 
@@ -66,8 +67,11 @@ private:
     QSpinBox* lightsTimeoutBox = nullptr;
     QSpinBox* batteryOnLimitBox = nullptr;
     QSpinBox* lightsOnLimitBox = nullptr;
-    // Darkstar: a spin box for an "active for" setting (seconds, 0 = never)
-    QSpinBox* newOnLimitBox();
+    // Darkstar: a seconds box (0 = never) that saves its value with the given KbPerf setter
+    QSpinBox* newSecondsBox(const QString& toolTip, void (KbPerf::*setter)(int));
+    // Darkstar: a row with two labelled settings, kept apart so they read as separate
+    QHBoxLayout* newSettingsRow(const QString& firstLabel, QSpinBox* firstBox,
+                                const QString& secondLabel, QSpinBox* secondBox);
     KbPerf* currentPerf() const;
     void updateDarkstarControls();
 };

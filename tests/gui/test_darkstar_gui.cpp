@@ -13,9 +13,9 @@
 //     design of this change (no specification exists); placement is checked as properties
 //     (inside the map, no overlap, outside the mouse image), not as copied coordinates;
 //   - the overlay start x = 30: KeyWidget's position for the Darkstar image (keywidget.cpp);
-//   - battery lights: the owner's darkstar-battery.py, which they replace (bands at 66 % and
-//     33 %, 2 % hysteresis, 3 green / 2 blue / 1 red, all off when idle), and the owner's
-//     request for a timeout the user sets, including never (0); documented in
+//   - battery lights: the owner's battery script they replaced (bands at 66 % and 33 %,
+//     2 % hysteresis, 3 green / 2 blue / 1 red, all off when idle), and the owner's request
+//     for a timeout the user sets, including never (0); documented in
 //     src/daemon/darkstar-gestures.md;
 //   - other default actions: upstream ckb-next behaviour, except the Darkstar's profile up
 //     button switching to the next mode (a design decision of this fork, like profdn's
@@ -285,17 +285,24 @@ void TestDarkstarGui::colorsShowThreeTwoOrOneLights(){
 
 void TestDarkstarGui::timeoutTurnsTheLightsOffAfterTheSetTime(){
     QCOMPARE(DEFAULT_BATTERY_TIMEOUT_S, 30);
-    QVERIFY(!isIdle(29999, 30));
-    QVERIFY(isIdle(30000, 30));
-    QVERIFY(!isIdle(999, 1));
-    QVERIFY(isIdle(1000, 1));
-    QVERIFY(isIdle(qint64(MAX_TIMEOUT_S) * 1000, MAX_TIMEOUT_S));
+    QVERIFY(!isTimeUp(29999, 30));
+    QVERIFY(isTimeUp(30000, 30));
+    QVERIFY(!isTimeUp(999, 1));
+    QVERIFY(isTimeUp(1000, 1));
+    QVERIFY(isTimeUp(qint64(MAX_TIMEOUT_S) * 1000, MAX_TIMEOUT_S));
     QCOMPARE(MAX_TIMEOUT_S, 24 * 60 * 60);
 }
 
 void TestDarkstarGui::timeoutZeroNeverTurnsTheLightsOff(){
-    QVERIFY(!isIdle(0, 0));
-    QVERIFY(!isIdle(qint64(365) * 24 * 60 * 60 * 1000, 0));
+    QVERIFY(!isTimeUp(0, 0));
+    QVERIFY(!isTimeUp(qint64(365) * 24 * 60 * 60 * 1000, 0));
+    // A timer that has not started (no activity yet) never counts as time up
+    QElapsedTimer notStarted;
+    QVERIFY(!isTimeUp(notStarted, 1));
+    QElapsedTimer started;
+    started.start();
+    QVERIFY(!isTimeUp(started, MAX_TIMEOUT_S));
+    QVERIFY(!isTimeUp(started, 0));
 }
 
 void TestDarkstarGui::idleOrUnknownTurnsAllLightsOff(){
@@ -313,21 +320,21 @@ void TestDarkstarGui::idleOrUnknownTurnsAllLightsOff(){
 void TestDarkstarGui::mainLightsTimeoutIsNeverByDefault(){
     // Existing profiles keep their lights on until the user sets a main-lights timeout
     QCOMPARE(DEFAULT_LIGHTS_TIMEOUT_S, 0);
-    QVERIFY(!isIdle(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_LIGHTS_TIMEOUT_S));
+    QVERIFY(!isTimeUp(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_LIGHTS_TIMEOUT_S));
 }
 
 void TestDarkstarGui::onLimitTurnsTheLightsOffAfterTheSetTimeOfUse(){
-    QVERIFY(!isOnTooLong(29999, 30));
-    QVERIFY(isOnTooLong(30000, 30));
-    QVERIFY(isOnTooLong(qint64(MAX_TIMEOUT_S) * 1000, MAX_TIMEOUT_S));
-    QVERIFY(!isOnTooLong(qint64(365) * 24 * 60 * 60 * 1000, 0));
+    QVERIFY(!isTimeUp(29999, 30));
+    QVERIFY(isTimeUp(30000, 30));
+    QVERIFY(isTimeUp(qint64(MAX_TIMEOUT_S) * 1000, MAX_TIMEOUT_S));
+    QVERIFY(!isTimeUp(qint64(365) * 24 * 60 * 60 * 1000, 0));
 }
 
 void TestDarkstarGui::onLimitIsNeverByDefault(){
     QCOMPARE(DEFAULT_LIGHTS_ON_LIMIT_S, 0);
     QCOMPARE(DEFAULT_BATTERY_ON_LIMIT_S, 0);
-    QVERIFY(!isOnTooLong(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_LIGHTS_ON_LIMIT_S));
-    QVERIFY(!isOnTooLong(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_BATTERY_ON_LIMIT_S));
+    QVERIFY(!isTimeUp(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_LIGHTS_ON_LIMIT_S));
+    QVERIFY(!isTimeUp(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_BATTERY_ON_LIMIT_S));
 }
 
 void TestDarkstarGui::usePeriodStartsAfterAPause(){
@@ -343,8 +350,8 @@ void TestDarkstarGui::usePeriodStartsAfterAPause(){
 
 void TestDarkstarGui::batteryReadsPauseAfterTenMinutesIdle(){
     QCOMPARE(BATTERY_READ_IDLE_S, 10 * 60);
-    QVERIFY(!isIdle(qint64(BATTERY_READ_IDLE_S) * 1000 - 1, BATTERY_READ_IDLE_S));
-    QVERIFY(isIdle(qint64(BATTERY_READ_IDLE_S) * 1000, BATTERY_READ_IDLE_S));
+    QVERIFY(!isTimeUp(qint64(BATTERY_READ_IDLE_S) * 1000 - 1, BATTERY_READ_IDLE_S));
+    QVERIFY(isTimeUp(qint64(BATTERY_READ_IDLE_S) * 1000, BATTERY_READ_IDLE_S));
 }
 
 void TestDarkstarGui::onlyTheThreeDpiLightsAreBatteryLights(){

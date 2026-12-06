@@ -23,26 +23,31 @@ static void corsair_mousecopy(unsigned char* kbinput, const unsigned char* urbin
 static void corsair_extended_mousecopy(unsigned char* kbinput, const unsigned char* urbinput);
 static void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsigned char* urbinput);
 
-// Last "activity" notification per device (Darkstar only)
-static struct timespec darkstar_activity_sent[DEV_MAX];
-// Last input per device (Darkstar only), in ms on the monotonic clock. Written by the input
-// thread, read by the bragi poll thread.
+// Per device (Darkstar only), in ms on the monotonic clock; 0 = none yet:
+// the last input (written by the input thread, read by the bragi poll thread)
 static _Atomic int64_t darkstar_input_ms[DEV_MAX];
+// and the last "activity" notification
+static int64_t darkstar_activity_sent_ms[DEV_MAX];
 
 int64_t darkstar_last_input_ms(const usbdevice* kb){
     return darkstar_input_ms[INDEX_OF(kb, keyboard)];
 }
 
-// Tells clients that the Darkstar is in use (movement or scrolling), at most once a second.
-// The GUI uses it for the light timeouts. Called with imutex held.
-static void notify_darkstar_activity(usbdevice* kb){
+// Records a Darkstar input. In software mode, movement or scrolling also tells clients that
+// the mouse is in use, at most once a second; the GUI uses it for the light timeouts.
+// Called with imutex held, before inputupdate() clears the movement.
+static void darkstar_input(usbdevice* kb){
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
-    struct timespec* sent = &darkstar_activity_sent[INDEX_OF(kb, keyboard)];
-    const int64_t elapsed_ms = (int64_t)(now.tv_sec - sent->tv_sec) * 1000 + (now.tv_nsec - sent->tv_nsec) / 1000000;
-    if((sent->tv_sec || sent->tv_nsec) && elapsed_ms < 1000)
+    const int64_t now_ms = (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+    const int index = INDEX_OF(kb, keyboard);
+    darkstar_input_ms[index] = now_ms;
+    if(!kb->active || !(kb->input.rel_x || kb->input.rel_y || kb->input.whl_rel_x || kb->input.whl_rel_y))
         return;
-    *sent = now;
+    int64_t* sent_ms = &darkstar_activity_sent_ms[index];
+    if(*sent_ms && now_ms - *sent_ms < 1000)
+        return;
+    *sent_ms = now_ms;
     nprintf(kb, -1, NULL, "activity\n");
 }
 
@@ -1022,15 +1027,8 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
             }
         }
         ///
-        if(IS_DARKSTAR(targetkb)){
-            struct timespec now;
-            clock_gettime(CLOCK_MONOTONIC, &now);
-            darkstar_input_ms[INDEX_OF(targetkb, keyboard)] = (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
-        }
-        // Movement and scrolling are cleared by inputupdate(), so check them first
-        if(IS_DARKSTAR(targetkb) && targetkb->active &&
-                (targetkb->input.rel_x || targetkb->input.rel_y || targetkb->input.whl_rel_x || targetkb->input.whl_rel_y))
-            notify_darkstar_activity(targetkb);
+        if(IS_DARKSTAR(targetkb))
+            darkstar_input(targetkb);
         /// The input data is transformed and copied to the kb structure. Now give it to the OS and unlock the imutex afterwards.
         inputupdate(targetkb);
         queued_mutex_unlock(imutex(targetkb));
