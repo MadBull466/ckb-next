@@ -27,7 +27,8 @@ public:
     void setLight(KbLight* newLight);
     void setMonochrome();
     void setLegacyM95();
-    // Darkstar: main-lights timeout, and battery level on the DPI lights (switch and timeout)
+    // Darkstar: main-lights timeout and in-use limit, and battery level on the DPI lights
+    // (switch, timeout and in-use limit)
     void setDarkStar();
 
 private slots:
@@ -63,6 +64,10 @@ private:
     QCheckBox* batteryBox = nullptr;
     QSpinBox* batteryTimeoutBox = nullptr;
     QSpinBox* lightsTimeoutBox = nullptr;
+    QSpinBox* batteryOnLimitBox = nullptr;
+    QSpinBox* lightsOnLimitBox = nullptr;
+    // Darkstar: a spin box for an "active for" setting (seconds, 0 = never)
+    QSpinBox* newOnLimitBox();
     KbPerf* currentPerf() const;
     void updateDarkstarControls();
 };

@@ -95,6 +95,11 @@ public:
     // Darkstar: seconds without mouse activity before the main lights turn off; 0 = never
     inline int      lightsTimeout() const                       { return _lightsTimeout; }
     inline void     lightsTimeout(int seconds)                  { _lightsTimeout = qBound(0, seconds, DarkstarLights::MAX_TIMEOUT_S); _needsSave = true; }
+    // Darkstar: seconds of use before the battery lights and the main lights turn off; 0 = never
+    inline int      batteryOnLimit() const                      { return _batteryOnLimit; }
+    inline void     batteryOnLimit(int seconds)                 { _batteryOnLimit = qBound(0, seconds, DarkstarLights::MAX_TIMEOUT_S); _needsSave = true; }
+    inline int      lightsOnLimit() const                       { return _lightsOnLimit; }
+    inline void     lightsOnLimit(int seconds)                  { _lightsOnLimit = qBound(0, seconds, DarkstarLights::MAX_TIMEOUT_S); _needsSave = true; }
     const static int OTHER = DPI_COUNT;     // valid only with dpiColor
     inline QColor   dpiColor(int index) const                   { return dpiClr[index]; }
     inline void     dpiColor(int index, const QColor& newColor) { dpiClr[index] = newColor; _needsUpdate = _needsSave = true; }
@@ -187,8 +192,12 @@ private:
     bool _batteryIndicator = true;
     int _batteryTimeout = DarkstarLights::DEFAULT_BATTERY_TIMEOUT_S;
     int _lightsTimeout = DarkstarLights::DEFAULT_LIGHTS_TIMEOUT_S;
+    int _batteryOnLimit = DarkstarLights::DEFAULT_BATTERY_ON_LIMIT_S;
+    int _lightsOnLimit = DarkstarLights::DEFAULT_LIGHTS_ON_LIMIT_S;
     DarkstarLights::Band batteryBand = DarkstarLights::UNKNOWN;
     QElapsedTimer lastDarkstarActivity;
+    // Darkstar: start of the current period of use
+    QElapsedTimer darkstarInUse;
     // Darkstar: DPI stage last seen by applyIndicators (-1 = none yet) and when it changed
     int darkstarDpiStage = -1;
     QElapsedTimer darkstarDpiChanged;

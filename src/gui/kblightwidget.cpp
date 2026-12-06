@@ -233,7 +233,10 @@ void KbLightWidget::setDarkStar(){
     batteryBox = new QCheckBox(tr("Show battery level on DPI lights"), this);
     batteryBox->setToolTip(tr("3 green: 66 % or more, 2 blue: 33 % to 65 %, 1 red: below 33 %."));
 
-    QLabel* timeoutLabel = new QLabel(tr("Turn the battery lights off after:"), this);
+    // Gap between the two settings on a row, so they read as separate settings
+    const int SETTING_GAP = 32;
+
+    QLabel* timeoutLabel = new QLabel(tr("Turn the battery lights off after being inactive for:"), this);
     batteryTimeoutBox = new QSpinBox(this);
     batteryTimeoutBox->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
     batteryTimeoutBox->setSuffix(tr(" s"));
@@ -241,22 +244,35 @@ void KbLightWidget::setDarkStar(){
     batteryTimeoutBox->setToolTip(tr("Seconds without mouse activity before the battery lights turn off. 0 = never."));
     timeoutLabel->setBuddy(batteryTimeoutBox);
 
+    QLabel* batteryOnLimitLabel = new QLabel(tr("Turn the battery lights off after being active for:"), this);
+    batteryOnLimitBox = newOnLimitBox();
+    batteryOnLimitLabel->setBuddy(batteryOnLimitBox);
+
     QHBoxLayout* timeoutRow = new QHBoxLayout();
     timeoutRow->addWidget(timeoutLabel);
     timeoutRow->addWidget(batteryTimeoutBox);
+    timeoutRow->addSpacing(SETTING_GAP);
+    timeoutRow->addWidget(batteryOnLimitLabel);
+    timeoutRow->addWidget(batteryOnLimitBox);
     timeoutRow->addStretch();
 
     // Main lights: every other LED (and the DPI lights when they do not show the battery)
-    QLabel* lightsTimeoutLabel = new QLabel(tr("Turn the main lights off after:"), this);
+    QLabel* lightsTimeoutLabel = new QLabel(tr("Turn the main lights off after being inactive for:"), this);
     lightsTimeoutBox = new QSpinBox(this);
     lightsTimeoutBox->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
     lightsTimeoutBox->setSuffix(tr(" s"));
     lightsTimeoutBox->setSpecialValueText(tr("Never"));
     lightsTimeoutBox->setToolTip(tr("Seconds without mouse activity before the mouse's lights turn off. 0 = never."));
     lightsTimeoutLabel->setBuddy(lightsTimeoutBox);
+    QLabel* lightsOnLimitLabel = new QLabel(tr("Turn the main lights off after being active for:"), this);
+    lightsOnLimitBox = newOnLimitBox();
+    lightsOnLimitLabel->setBuddy(lightsOnLimitBox);
     QHBoxLayout* lightsTimeoutRow = new QHBoxLayout();
     lightsTimeoutRow->addWidget(lightsTimeoutLabel);
     lightsTimeoutRow->addWidget(lightsTimeoutBox);
+    lightsTimeoutRow->addSpacing(SETTING_GAP);
+    lightsTimeoutRow->addWidget(lightsOnLimitLabel);
+    lightsTimeoutRow->addWidget(lightsOnLimitBox);
     lightsTimeoutRow->addStretch();
 
     ui->verticalLayout->addLayout(lightsTimeoutRow);
@@ -267,6 +283,7 @@ void KbLightWidget::setDarkStar(){
         if(KbPerf* perf = currentPerf())
             perf->batteryIndicator(checked);
         batteryTimeoutBox->setEnabled(checked);
+        batteryOnLimitBox->setEnabled(checked);
     });
     connect(batteryTimeoutBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int seconds){
         if(KbPerf* perf = currentPerf())
@@ -276,7 +293,25 @@ void KbLightWidget::setDarkStar(){
         if(KbPerf* perf = currentPerf())
             perf->lightsTimeout(seconds);
     });
+    connect(batteryOnLimitBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int seconds){
+        if(KbPerf* perf = currentPerf())
+            perf->batteryOnLimit(seconds);
+    });
+    connect(lightsOnLimitBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int seconds){
+        if(KbPerf* perf = currentPerf())
+            perf->lightsOnLimit(seconds);
+    });
     updateDarkstarControls();
+}
+
+QSpinBox* KbLightWidget::newOnLimitBox(){
+    QSpinBox* box = new QSpinBox(this);
+    box->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
+    box->setSuffix(tr(" s"));
+    box->setSpecialValueText(tr("Never"));
+    box->setToolTip(tr("Seconds of mouse activity before the lights turn off, even while the mouse is still in use. "
+                       "They come back on when the mouse is moved after a pause of a few seconds. 0 = never."));
+    return box;
 }
 
 KbPerf* KbLightWidget::currentPerf() const {
@@ -290,12 +325,17 @@ void KbLightWidget::updateDarkstarControls(){
         return;
     KbPerf* perf = currentPerf();
     const QSignalBlocker blockBox(batteryBox), blockTimeout(batteryTimeoutBox), blockLights(lightsTimeoutBox);
+    const QSignalBlocker blockBatteryOn(batteryOnLimitBox), blockLightsOn(lightsOnLimitBox);
     batteryBox->setEnabled(perf);
     batteryBox->setChecked(perf && perf->batteryIndicator());
     batteryTimeoutBox->setValue(perf ? perf->batteryTimeout() : DarkstarLights::DEFAULT_BATTERY_TIMEOUT_S);
     batteryTimeoutBox->setEnabled(perf && perf->batteryIndicator());
     lightsTimeoutBox->setEnabled(perf);
     lightsTimeoutBox->setValue(perf ? perf->lightsTimeout() : DarkstarLights::DEFAULT_LIGHTS_TIMEOUT_S);
+    batteryOnLimitBox->setValue(perf ? perf->batteryOnLimit() : DarkstarLights::DEFAULT_BATTERY_ON_LIMIT_S);
+    batteryOnLimitBox->setEnabled(perf && perf->batteryIndicator());
+    lightsOnLimitBox->setEnabled(perf);
+    lightsOnLimitBox->setValue(perf ? perf->lightsOnLimit() : DarkstarLights::DEFAULT_LIGHTS_ON_LIMIT_S);
 }
 
 void KbLightWidget::startAnimationPreview(){
