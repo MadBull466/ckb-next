@@ -5,6 +5,11 @@
 #include <QIODevice>
 #include <QKeyEvent>
 #include <QLineEdit>
+#ifdef USE_DBUS_MENU
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#endif
 
 const QSet<QString> MacroTableModel::validMacroKeys =
         QSet<QString>{"esc",
@@ -603,16 +608,55 @@ static QString macroKeyFromEvdev(quint32 code){
     }
 }
 
+MacroKeyDelegate::~MacroKeyDelegate(){
+    setShortcutsBlocked(false);
+}
+
+void MacroKeyDelegate::setShortcutsBlocked(bool block){
+    if(block == shortcutsBlocked)
+        return;
+    shortcutsBlocked = block;
+    blockGlobalShortcuts(block);
+}
+
+static void blockKdeGlobalShortcuts(bool block){
+#ifdef USE_DBUS_MENU
+    // What KDE's own shortcut editors do while recording a key. Skipped when KDE's global
+    // shortcut service is not running, so it is never started on other desktops.
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    const QString service = QStringLiteral("org.kde.kglobalaccel");
+    if(!bus.isConnected() || !bus.interface() || !bus.interface()->isServiceRegistered(service))
+        return;
+    QDBusMessage call = QDBusMessage::createMethodCall(service, QStringLiteral("/kglobalaccel"),
+                                                       QStringLiteral("org.kde.KGlobalAccel"),
+                                                       QStringLiteral("blockGlobalShortcuts"));
+    call << block;
+    // Wait when pausing, so the next key press already reaches the editor
+    bus.call(call, block ? QDBus::Block : QDBus::NoBlock, 1000);
+#else
+    Q_UNUSED(block);
+#endif
+}
+
+void (*MacroKeyDelegate::blockGlobalShortcuts)(bool block) = blockKdeGlobalShortcuts;
+
 bool MacroKeyDelegate::eventFilter(QObject* object, QEvent* event){
 #ifdef Q_OS_LINUX
     // Runs before QStyledItemDelegate's own filter, so Tab and Enter can be captured too
     QLineEdit* editor = qobject_cast<QLineEdit*>(object);
+    if(editor){
+        if(event->type() == QEvent::FocusIn)
+            setShortcutsBlocked(true);
+        else if(event->type() == QEvent::FocusOut || event->type() == QEvent::Hide)
+            setShortcutsBlocked(false);
+    }
     if(editor && event->type() == QEvent::KeyPress && editor->text().isEmpty()){
         // On X11 and Wayland the native scan code is the XKB keycode: evdev code + 8
         const quint32 scanCode = static_cast<QKeyEvent*>(event)->nativeScanCode();
         const QString key = scanCode > 8 ? macroKeyFromEvdev(scanCode - 8) : QString();
         if(!key.isEmpty()){
             editor->setText(key);
+            setShortcutsBlocked(false);
             emit commitData(editor);
             emit closeEditor(editor, QAbstractItemDelegate::NoHint);
             return true;

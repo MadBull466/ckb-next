@@ -190,6 +190,8 @@ signals:
     void batteryChanged(uint batteryLevel, BatteryStatus batteryStatus);
     void batteryChangedLed(uint batteryLevel, BatteryStatus batteryStatus);
     void gestureSettingReceived(uint requestId, int field, const QString& status, int value);
+    // Darkstar only: the mouse was moved, scrolled or clicked (drives its battery lights)
+    void darkstarActivity();
 
     void profileChanged();
     void profileAboutToChange();
@@ -249,6 +251,7 @@ private:
 
     uint batteryLevel;
     BatteryStatus batteryStatus;
+    bool batteryReceived = false;
 
     // Indicator light state
     bool iState[KbPerf::HW_I_COUNT];

@@ -85,12 +85,21 @@ public:
 
 // Key column editor. Typing a key name works as before; in addition, pressing a key that
 // types no text (Ctrl, Shift, F1, arrows, Enter...) into an empty editor fills in its name.
+// While the editor has focus, the desktop's global shortcuts (KDE) are paused, so keys such
+// as Print Screen reach the editor instead of starting the desktop's own action.
 class MacroKeyDelegate : public QStyledItemDelegate{
     Q_OBJECT
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
+    ~MacroKeyDelegate() override;
 protected:
     bool eventFilter(QObject* object, QEvent* event) override;
+public:
+    // Pauses (true) or resumes (false) the desktop's global shortcuts (replaced by tests)
+    static void (*blockGlobalShortcuts)(bool block);
+private:
+    void setShortcutsBlocked(bool block);
+    bool shortcutsBlocked = false;
 };
 
 #endif // MACROTABLEMODEL_H

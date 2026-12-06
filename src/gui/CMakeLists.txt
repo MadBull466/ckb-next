@@ -210,6 +210,7 @@ if (MACOS OR LINUX)
               kbbindwidget.h
               kbfirmware.h
               gesturewidget.h
+              darkstarbatterylights.h
               kb.h
               kblight.h
               kblightwidget.h

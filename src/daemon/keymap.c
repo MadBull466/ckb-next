@@ -6,6 +6,7 @@
 #include "bragi_proto.h"
 #include "nxp_proto.h"
 #include "bragi_notification.h"
+#include "notify.h"
 #include <assert.h>
 
 // Translates input from HID to a ckb input bitfield.
@@ -24,6 +25,22 @@ static void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsign
 
 // Darkstar tilt gesture report, wired (0x00) or wireless (0x01):
 // 0x00 = Forward, 0x01 = Backward, 0x02 = Left, 0x03 = Right.
+// Last "activity" notification per device (Darkstar only)
+static struct timespec darkstar_activity_sent[DEV_MAX];
+
+// Tells clients that the Darkstar is in use (movement or scrolling), at most once a second.
+// The GUI keeps the battery lights on while the mouse is in use. Called with imutex held.
+static void notify_darkstar_activity(usbdevice* kb){
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    struct timespec* sent = &darkstar_activity_sent[INDEX_OF(kb, keyboard)];
+    const int64_t elapsed_ms = (int64_t)(now.tv_sec - sent->tv_sec) * 1000 + (now.tv_nsec - sent->tv_nsec) / 1000000;
+    if((sent->tv_sec || sent->tv_nsec) && elapsed_ms < 1000)
+        return;
+    *sent = now;
+    nprintf(kb, -1, NULL, "activity\n");
+}
+
 static inline int is_darkstar_gesture_report(const usbdevice* kb, const unsigned char* buffer, int urblen){
     return IS_DARKSTAR(kb) &&
            urblen == 64 &&
@@ -1003,6 +1020,10 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
             }
         }
         ///
+        // Movement and scrolling are cleared by inputupdate(), so check them first
+        if(IS_DARKSTAR(targetkb) && targetkb->active &&
+                (targetkb->input.rel_x || targetkb->input.rel_y || targetkb->input.whl_rel_x || targetkb->input.whl_rel_y))
+            notify_darkstar_activity(targetkb);
         /// The input data is transformed and copied to the kb structure. Now give it to the OS and unlock the imutex afterwards.
         inputupdate(targetkb);
         queued_mutex_unlock(imutex(targetkb));

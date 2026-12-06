@@ -50,10 +50,16 @@ class BatteryStatusTrayIcon : public CkbSystemTrayIcon {
                 return 2;
             return 1;
         }
+        // Show the battery percentage when hovering over the icon (title and tooltip title),
+        // instead of the application / device name. Used for the Darkstar.
+        void showPercentOnHover(bool enable);
+        // Hover text for a battery reading, e.g. "Battery 72%"
+        static QString percentText(uint battery);
     public slots:
         void setBattery(uint battery, BatteryStatus charging);
     private:
         QString name;
+        bool percentOnHover = false;
         QAction* batLevel;
         QAction* batStatus;
 };

@@ -1,5 +1,6 @@
 #ifndef KBPERF_H
 #define KBPERF_H
+#include <QElapsedTimer>
 #include <QFile>
 #include <QMap>
 #include <QPoint>
@@ -7,6 +8,7 @@
 #include "keymap.h"
 #include "media.h"
 #include "batterysystemtrayicon.h"
+#include "darkstarbatterylights.h"
 
 class KbMode;
 class KbBind;
@@ -83,6 +85,16 @@ public:
     // DPI indicator colors
     inline bool     dpiIndicator() const                        { return _dpiIndicator; }
     inline void     dpiIndicator(bool newDpiIndicator)          { _dpiIndicator = newDpiIndicator; _needsSave = true; }
+    // Darkstar: battery level on the three DPI lights (on by default). When off, the lights
+    // are ordinary lighting zones (or show the DPI indicator, if that is enabled).
+    inline bool     batteryIndicator() const                    { return _batteryIndicator; }
+    inline void     batteryIndicator(bool newBatteryIndicator)  { _batteryIndicator = newBatteryIndicator; _needsSave = true; }
+    // Seconds without mouse activity before the battery lights turn off; 0 = never
+    inline int      batteryTimeout() const                      { return _batteryTimeout; }
+    inline void     batteryTimeout(int seconds)                 { _batteryTimeout = qBound(0, seconds, DarkstarBatteryLights::MAX_TIMEOUT_S); _needsSave = true; }
+    // Darkstar: seconds without mouse activity before the main lights turn off; 0 = never
+    inline int      lightsTimeout() const                       { return _lightsTimeout; }
+    inline void     lightsTimeout(int seconds)                  { _lightsTimeout = qBound(0, seconds, DarkstarBatteryLights::MAX_TIMEOUT_S); _needsSave = true; }
     const static int OTHER = DPI_COUNT;     // valid only with dpiColor
     inline QColor   dpiColor(int index) const                   { return dpiClr[index]; }
     inline void     dpiColor(int index, const QColor& newColor) { dpiClr[index] = newColor; _needsUpdate = _needsSave = true; }
@@ -131,6 +143,8 @@ signals:
 
     public slots:
         void setBattery(uint battery, BatteryStatus charging);
+        // The Darkstar was moved, scrolled or clicked
+        void darkstarActivity();
 private:
     // Related objects
     inline KbMode*  modeParent() const { return (KbMode*)parent(); }
@@ -170,6 +184,11 @@ private:
     bool _dpiIndicator;
     uint batteryLevel;
     BatteryStatus batteryCharging;
+    bool _batteryIndicator = true;
+    int _batteryTimeout = DarkstarBatteryLights::DEFAULT_TIMEOUT_S;
+    int _lightsTimeout = DarkstarBatteryLights::DEFAULT_LIGHTS_TIMEOUT_S;
+    DarkstarBatteryLights::Band batteryBand = DarkstarBatteryLights::UNKNOWN;
+    QElapsedTimer lastDarkstarActivity;
 
     // Mouse settings
     height _liftHeight;

@@ -61,7 +61,7 @@ KbPerf::KbPerf(KbMode* parent) :
 KbPerf::KbPerf(KbMode* parent, const KbPerf& other) :
     QObject(parent), dpiCurX(other.dpiCurX), dpiCurY(other.dpiCurY), dpiBaseIdx(other.dpiBaseIdx), runningPushIdx(1),
     _iOpacity(other._iOpacity), light100Color(other.light100Color), muteNAColor(other.muteNAColor), _dpiIndicator(other._dpiIndicator),
-    _liftHeight(other._liftHeight), _angleSnap(other._angleSnap),
+    _batteryIndicator(other._batteryIndicator), _batteryTimeout(other._batteryTimeout), _lightsTimeout(other._lightsTimeout), _liftHeight(other._liftHeight), _angleSnap(other._angleSnap),
     _needsUpdate(true), _needsSave(true) {
     memcpy(dpiX, other.dpiX, sizeof(dpiX));
     memcpy(dpiY, other.dpiY, sizeof(dpiY));
@@ -82,6 +82,7 @@ KbPerf::KbPerf(KbMode* parent, const KbPerf& other) :
 const KbPerf& KbPerf::operator= (const KbPerf& other){
     dpiCurX = other.dpiCurX; dpiCurY = other.dpiCurY; dpiBaseIdx = other.dpiBaseIdx; runningPushIdx = 1;
     _iOpacity = other._iOpacity; light100Color = other.light100Color; muteNAColor = other.muteNAColor; _dpiIndicator = other._dpiIndicator;
+    _batteryIndicator = other._batteryIndicator; _batteryTimeout = other._batteryTimeout; _lightsTimeout = other._lightsTimeout;
     _liftHeight = other._liftHeight; _angleSnap = other._angleSnap;
     _needsUpdate = true; _needsSave = true;
     memcpy(dpiX, other.dpiX, sizeof(dpiX));
@@ -201,6 +202,11 @@ void KbPerf::load(CkbSettingsBase& settings){
     } else {
         _dpiIndicator = settings.value("Indicators/DPI", true).toBool();
     }
+    _batteryIndicator = settings.value("Indicators/Battery", true).toBool();
+    _batteryTimeout = qBound(0, settings.value("Indicators/BatteryTimeout", DarkstarBatteryLights::DEFAULT_TIMEOUT_S).toInt(),
+                             DarkstarBatteryLights::MAX_TIMEOUT_S);
+    _lightsTimeout = qBound(0, settings.value("Indicators/LightsTimeout", DarkstarBatteryLights::DEFAULT_LIGHTS_TIMEOUT_S).toInt(),
+                            DarkstarBatteryLights::MAX_TIMEOUT_S);
     // Read indicator settings
     if(readIndicators){
         SGroup subGroup(settings, "Indicators");
@@ -256,6 +262,9 @@ void KbPerf::save(CkbSettingsBase& settings){
     {
         SGroup subGroup(settings, "Indicators");
         settings.setValue("DPI", _dpiIndicator);
+        settings.setValue("Battery", _batteryIndicator);
+        settings.setValue("BatteryTimeout", _batteryTimeout);
+        settings.setValue("LightsTimeout", _lightsTimeout);
         for(int i = 0; i < I_COUNT; i++){
             SGroup subGroup_(settings, QString::number(i));
             settings.setValue("RGB0", iColor[i][0].name(QColor::HexArgb));
@@ -480,6 +489,29 @@ void KbPerf::lightIndicator(const char* name, QRgb rgba){
 
 void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT]){
     light()->resetIndicators();
+    // Darkstar battery lights. They are set before the indicator opacity applies and take
+    // the three DPI lights from the DPI indicator, so nothing else changes them.
+    const bool darkstar = this->modeParent()->bind()->map().model() == KeyMap::DARKSTAR;
+    const bool batteryLights = darkstar && _batteryIndicator && batteryBand != DarkstarBatteryLights::UNKNOWN;
+    if(batteryLights){
+        const bool idle = lastDarkstarActivity.isValid()
+                && DarkstarBatteryLights::isIdle(lastDarkstarActivity.elapsed(), _batteryTimeout);
+        QRgb colors[3];
+        DarkstarBatteryLights::colors(batteryBand, idle, colors);
+        light()->setIndicator("dpiw0", colors[0]);
+        light()->setIndicator("dpiw1", colors[1]);
+        light()->setIndicator("dpiw2", colors[2]);
+    }
+    // Darkstar main lights: after their own timeout every other LED turns off, over any
+    // lighting or indicator, until the mouse is used again
+    if(darkstar && lastDarkstarActivity.isValid()
+            && DarkstarBatteryLights::isIdle(lastDarkstarActivity.elapsed(), _lightsTimeout)){
+        for(const Key& key : light()->map()){
+            if(key.hasLed && !(batteryLights && DarkstarBatteryLights::isBatteryLight(key.name)))
+                light()->setIndicator(key.name, qRgb(0, 0, 0));
+        }
+        return;
+    }
     if(_iOpacity <= 0.f)
         return;
     if(_dpiIndicator){
@@ -507,7 +539,7 @@ void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT
                     }
                 }
             }
-        } else if (this->modeParent()->bind()->map().model() == KeyMap::DARKSTAR) {
+        } else if (this->modeParent()->bind()->map().model() == KeyMap::DARKSTAR && !batteryLights) {
             lightIndicator("dpiw0", dpiClr[index].rgba());
             if (index >= 2 || !index) lightIndicator("dpiw1", dpiClr[index].rgba());
             if (index >= 3 || !index) lightIndicator("dpiw2", dpiClr[index].rgba());
@@ -580,4 +612,15 @@ void KbPerf::setBattery(uint battery, BatteryStatus charging)
 {
     batteryLevel = BatteryStatusTrayIcon::getBatteryString(battery);
     batteryCharging = charging;
+    // Darkstar battery lights (battery is a percentage)
+    if(battery <= 100){
+        batteryBand = DarkstarBatteryLights::nextBand(battery, batteryBand);
+        // Count the first reading as activity, so the lights show before the mouse is used
+        if(!lastDarkstarActivity.isValid())
+            lastDarkstarActivity.start();
+    }
+}
+
+void KbPerf::darkstarActivity(){
+    lastDarkstarActivity.start();
 }

@@ -8,6 +8,10 @@
 #include "kblight.h"
 #include "keywidget.h"
 
+class QCheckBox;
+class QSpinBox;
+class KbPerf;
+
 namespace Ui {
 class KbLightWidget;
 }
@@ -23,6 +27,8 @@ public:
     void setLight(KbLight* newLight);
     void setMonochrome();
     void setLegacyM95();
+    // Darkstar: main-lights timeout, and battery level on the DPI lights (switch and timeout)
+    void setDarkStar();
 
 private slots:
     void updateLight();
@@ -52,6 +58,13 @@ private:
 
     void startAnimationPreview();
     void stopAnimationPreview();
+
+    // Darkstar battery lights (created by setDarkStar, owned by this widget)
+    QCheckBox* batteryBox = nullptr;
+    QSpinBox* batteryTimeoutBox = nullptr;
+    QSpinBox* lightsTimeoutBox = nullptr;
+    KbPerf* currentPerf() const;
+    void updateBatteryControls();
 };
 
 #endif // KBLIGHTWIDGET_H

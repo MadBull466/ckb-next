@@ -9,8 +9,16 @@
 > - Wireless battery reporting
 > - Forward, backward, left and right tilt gestures, bindable to any action on the **Binding** tab
 > - A **Gestures** tab to set each tilt's activation angle (10–80°) and turn each tilt on or off
+> - Battery level on the three DPI lights (3 green, 2 blue or 1 red), switched on or off on the **Lighting** tab, with its own timeout or **Never**. When it is off, those lights are coloured like any other zone
+> - A separate timeout for the mouse's other lights ("Turn the main lights off after", **Never** by default)
+> - Hovering over the Darkstar's battery tray icon shows the percentage ("Battery 72%")
 >
-> See [Darkstar tilt gesture setup and validation](src/daemon/darkstar-gestures.md) for details.
+> For every device:
+>
+> - On first run (no saved profiles) ckb-next starts on a blank **Default** profile instead of the demo. The **Demo** profile is still listed and can be picked; the selected profile is saved, so it stays selected.
+> - The macro editor's **Add** captures keys that type no text (Ctrl, Shift, F-keys, arrows...). On KDE, the desktop's global shortcuts are paused while it waits for a key, so keys such as Print Screen are captured instead of taking a screenshot.
+>
+> See [Darkstar tilt gesture setup and validation](src/daemon/darkstar-gestures.md) for details, and [tests/README.md](tests/README.md) for the unit tests.
 
 ## Install ckb-next with Corsair Darkstar support
 
@@ -51,8 +59,17 @@ sudo systemctl enable --now ckb-next-daemon.service
 2. Open ckb-next from the application menu as your regular desktop user.
 3. Select the Darkstar and open **Gestures**. Enable the directions you want and set their activation angles.
 4. Open **Binding**, select a Tilt control, and assign an action. Bindings are saved with the active profile and mode. Angle and enable settings are stored on the mouse.
+5. Open **Lighting** to set the main-lights timeout, turn the battery lights on or off, and set their timeout. These are saved per mode.
 
-The fork includes wireless battery reporting. The separate battery LED script and its custom udev rule are optional and can be skipped.
+The battery lights replace the separate `darkstar-battery.py` script. If you used it, disable its service and remove its udev rule so the two do not fight over the DPI lights.
+
+### Running the tests
+
+The tests are not built by the normal build. To build and run them in all five variants (default, 32-bit, sanitizers, clang and coverage):
+
+```bash
+python3 -B tests/run_variants.py --build-root /tmp/ckb-variants --jobs 8
+```
 
 ### Updating
 
