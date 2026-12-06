@@ -129,6 +129,9 @@ private slots:
     void timeoutTurnsTheLightsOffAfterTheSetTime();
     void timeoutZeroNeverTurnsTheLightsOff();
     void mainLightsTimeoutIsNeverByDefault();
+    void onLimitTurnsTheLightsOffAfterTheSetTimeOfUse();
+    void onLimitIsNeverByDefault();
+    void usePeriodStartsAfterAPause();
     void onlyTheThreeDpiLightsAreBatteryLights();
     void dpiChangeShowsForThreeSeconds();
     void dpiStagesStepFromBottomToTop();
@@ -310,6 +313,31 @@ void TestDarkstarGui::mainLightsTimeoutIsNeverByDefault(){
     // Existing profiles keep their lights on until the user sets a main-lights timeout
     QCOMPARE(DEFAULT_LIGHTS_TIMEOUT_S, 0);
     QVERIFY(!isIdle(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_LIGHTS_TIMEOUT_S));
+}
+
+void TestDarkstarGui::onLimitTurnsTheLightsOffAfterTheSetTimeOfUse(){
+    QVERIFY(!isOnTooLong(29999, 30));
+    QVERIFY(isOnTooLong(30000, 30));
+    QVERIFY(isOnTooLong(qint64(MAX_TIMEOUT_S) * 1000, MAX_TIMEOUT_S));
+    QVERIFY(!isOnTooLong(qint64(365) * 24 * 60 * 60 * 1000, 0));
+}
+
+void TestDarkstarGui::onLimitIsNeverByDefault(){
+    QCOMPARE(DEFAULT_LIGHTS_ON_LIMIT_S, 0);
+    QCOMPARE(DEFAULT_BATTERY_ON_LIMIT_S, 0);
+    QVERIFY(!isOnTooLong(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_LIGHTS_ON_LIMIT_S));
+    QVERIFY(!isOnTooLong(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_BATTERY_ON_LIMIT_S));
+}
+
+void TestDarkstarGui::usePeriodStartsAfterAPause(){
+    // The first activity starts a period of use
+    QVERIFY(startsUse(false, 0));
+    // Activity reports come at most once a second while in use: that continues the period
+    QVERIFY(!startsUse(true, 1000));
+    QVERIFY(!startsUse(true, WAKE_PAUSE_MS - 1));
+    // After a pause, the next activity starts a new period, which turns the lights back on
+    QVERIFY(startsUse(true, WAKE_PAUSE_MS));
+    QVERIFY(WAKE_PAUSE_MS > 1000);
 }
 
 void TestDarkstarGui::onlyTheThreeDpiLightsAreBatteryLights(){

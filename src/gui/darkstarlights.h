@@ -3,9 +3,14 @@
 
 // Corsair Darkstar light rules, used by KbPerf::applyIndicators() and the Lighting tab.
 // - Main lights (every LED, and the DPI lights when they do not show the battery): off after
-//   a timeout without mouse activity, never by default.
+//   a timeout without mouse activity, never by default, or after being in use for a time
+//   limit, never by default.
 // - Battery lights: the battery level on the three DPI lights (dpiw0, dpiw1, dpiw2),
-//   3 green (high), 2 blue (medium) or 1 red (low), with their own timeout (30 s by default).
+//   3 green (high), 2 blue (medium) or 1 red (low), with their own timeout (30 s by default)
+//   and their own in-use limit (never by default).
+// - In-use limit: counted from the first mouse activity after a pause of WAKE_PAUSE_MS. Once
+//   it is reached the lights stay off while the mouse is in use; after the next pause,
+//   moving the mouse turns them back on and starts the count again.
 // - DPI change: the DPI lights show the new DPI stage in turquoise for 3 seconds, then go back.
 
 #include <QColor>
@@ -18,6 +23,11 @@ namespace DarkstarLights {
 const int MAX_TIMEOUT_S = 24 * 60 * 60;
 const int DEFAULT_LIGHTS_TIMEOUT_S = 0;
 const int DEFAULT_BATTERY_TIMEOUT_S = 30;
+// In-use limits are in seconds since the mouse came back into use; 0 = never
+const int DEFAULT_LIGHTS_ON_LIMIT_S = 0;
+const int DEFAULT_BATTERY_ON_LIMIT_S = 0;
+// A gap this long between activity reports (sent at most once a second) ends a period of use
+const qint64 WAKE_PAUSE_MS = 3000;
 
 // A DPI change shows the new DPI stage on the three DPI lights for this long, in this colour
 const int DPI_SHOW_MS = 3000;
@@ -39,6 +49,17 @@ inline int dpiLights(int stage){
 // True when the lights should be off: a timeout is set and the mouse has been idle that long
 inline bool isIdle(qint64 idleMs, int timeoutS){
     return timeoutS > 0 && idleMs >= qint64(timeoutS) * 1000;
+}
+
+// True when mouse activity starts a new period of use: the first activity, or the first
+// after a pause
+inline bool startsUse(bool hadActivity, qint64 msSinceActivity){
+    return !hadActivity || msSinceActivity >= WAKE_PAUSE_MS;
+}
+
+// True when the lights should be off: a limit is set and the mouse has been in use that long
+inline bool isOnTooLong(qint64 inUseMs, int limitS){
+    return limitS > 0 && inUseMs >= qint64(limitS) * 1000;
 }
 
 enum Band { UNKNOWN, LOW, MEDIUM, HIGH };

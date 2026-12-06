@@ -131,8 +131,11 @@ These need the running application and are covered only by the manual checks in
   indicator" ticked (`DPI_SHOW_MS`, `DPI_COLOR`
   and `dpiLights` are tested);
 * the Darkstar main-lights timeout in the running GUI: `KbPerf::applyIndicators` turning the
-  other LEDs off after it, the Lighting tab's "Turn the main lights off after" box and its
+  other LEDs off after it, the Lighting tab's "Turn the main lights off after being inactive for" box and its
   saving per mode (`isIdle` and `isBatteryLight` are tested);
+* the Darkstar in-use limits in the running GUI: `KbPerf::darkstarActivity` starting a period
+  of use after a pause, `KbPerf::applyIndicators` turning the main or battery lights off after
+  it, the two "after being active for" boxes and their saving per mode (`startsUse` and `isOnTooLong` are tested);
 * the real D-Bus call that pauses KDE's global shortcuts (`blockKdeGlobalShortcuts` in
   `macrotablemodel.cpp`; it is compiled only with `USE_DBUS_MENU`, which the tests leave off, so
   they never pause the desktop's shortcuts) and Print Screen then reaching the macro key editor;
