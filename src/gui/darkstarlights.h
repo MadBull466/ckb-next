@@ -11,6 +11,8 @@
 // - In-use limit: counted from the first mouse activity after a pause of WAKE_PAUSE_MS. Once
 //   it is reached the lights stay off while the mouse is in use; after the next pause,
 //   moving the mouse turns them back on and starts the count again.
+// - Battery reads: ckb-next stops reading the battery after BATTERY_READ_IDLE_S without
+//   mouse activity, so the mouse can sleep, and reads it again with the next activity.
 // - DPI change: the DPI lights show the new DPI stage in turquoise for 3 seconds, then go back.
 
 #include <QColor>
@@ -26,6 +28,8 @@ const int DEFAULT_BATTERY_TIMEOUT_S = 30;
 // In-use limits are in seconds since the mouse came back into use; 0 = never
 const int DEFAULT_LIGHTS_ON_LIMIT_S = 0;
 const int DEFAULT_BATTERY_ON_LIMIT_S = 0;
+// Seconds without mouse activity before ckb-next stops reading the battery
+const int BATTERY_READ_IDLE_S = 10 * 60;
 // A gap this long between activity reports (sent at most once a second) ends a period of use
 const qint64 WAKE_PAUSE_MS = 3000;
 

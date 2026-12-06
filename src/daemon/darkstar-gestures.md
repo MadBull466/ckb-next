@@ -30,7 +30,7 @@ All eight property assignments are verified on a Corsair Darkstar. Windows USB c
 
 ## Battery lights
 
-The Darkstar's three DPI lights (`dpiw0`-`dpiw2`) can show the battery level: 3 green above 66 %, 2 blue above 33 %, 1 red below (2 % hysteresis: high drops at 64 %, medium rises at 68 % and drops at 31 %, low rises at 35 %). They turn off after a timeout without mouse activity (movement, scrolling or a button) and on again with the next activity. This replaces the separate `darkstar-battery.py` script.
+The Darkstar's three DPI lights (`dpiw0`-`dpiw2`) can show the battery level: 3 green above 66 %, 2 blue above 33 %, 1 red below (2 % hysteresis: high drops at 64 %, medium rises at 68 % and drops at 31 %, low rises at 35 %). They turn off after a timeout without mouse activity (movement, scrolling or a button) and on again with the next activity. This replaces the separate `darkstar-battery.py` script. ckb-next reads the battery level every 2 minutes (every 10 seconds for other devices), since each read goes over the air to the mouse. After 10 minutes without mouse activity it stops reading, so the mouse can sleep, and reads again as soon as the mouse is used.
 
 * **Switch:** "Show battery level on DPI lights" on the Darkstar's **Lighting** tab, saved per mode, on by default. Only the Darkstar has it (not the Slipstream receiver); no other device's lights change.
 * **Timeout:** "Turn the battery lights off after being inactive for" below the switch: 1 second to 24 hours, or **Never** (0) to keep them on. Default 30 seconds, saved per mode.

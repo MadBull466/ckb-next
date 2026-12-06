@@ -136,6 +136,8 @@ These need the running application and are covered only by the manual checks in
 * the Darkstar in-use limits in the running GUI: `KbPerf::darkstarActivity` starting a period
   of use after a pause, `KbPerf::applyIndicators` turning the main or battery lights off after
   it, the two "after being active for" boxes and their saving per mode (`startsUse` and `isOnTooLong` are tested);
+* the Darkstar battery reads in the running GUI: `Kb::updateBattery` pausing after 10 minutes
+  without activity and the next activity reading again (`BATTERY_READ_IDLE_S` is tested);
 * the real D-Bus call that pauses KDE's global shortcuts (`blockKdeGlobalShortcuts` in
   `macrotablemodel.cpp`; it is compiled only with `USE_DBUS_MENU`, which the tests leave off, so
   they never pause the desktop's shortcuts) and Print Screen then reaching the macro key editor;
