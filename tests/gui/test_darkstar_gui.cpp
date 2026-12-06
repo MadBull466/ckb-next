@@ -132,6 +132,7 @@ private slots:
     void onLimitTurnsTheLightsOffAfterTheSetTimeOfUse();
     void onLimitIsNeverByDefault();
     void usePeriodStartsAfterAPause();
+    void batteryReadsPauseAfterTenMinutesIdle();
     void onlyTheThreeDpiLightsAreBatteryLights();
     void dpiChangeShowsForThreeSeconds();
     void dpiStagesStepFromBottomToTop();
@@ -338,6 +339,12 @@ void TestDarkstarGui::usePeriodStartsAfterAPause(){
     // After a pause, the next activity starts a new period, which turns the lights back on
     QVERIFY(startsUse(true, WAKE_PAUSE_MS));
     QVERIFY(WAKE_PAUSE_MS > 1000);
+}
+
+void TestDarkstarGui::batteryReadsPauseAfterTenMinutesIdle(){
+    QCOMPARE(BATTERY_READ_IDLE_S, 10 * 60);
+    QVERIFY(!isIdle(qint64(BATTERY_READ_IDLE_S) * 1000 - 1, BATTERY_READ_IDLE_S));
+    QVERIFY(isIdle(qint64(BATTERY_READ_IDLE_S) * 1000, BATTERY_READ_IDLE_S));
 }
 
 void TestDarkstarGui::onlyTheThreeDpiLightsAreBatteryLights(){

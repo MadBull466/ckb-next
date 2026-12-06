@@ -157,8 +157,22 @@ Kb::Kb(QObject *parent, const QString& path) :
             connect(this, &Kb::batteryChangedLed, this->currentPerf(), &KbPerf::setBattery);
         if(showBatteryIndicator)
             batteryIcon->show();
-        batteryTimer->setInterval(10000);
+        // The Darkstar is read every 2 minutes: each read goes over the air to the mouse
+        batteryTimer->setInterval(_model == KeyMap::DARKSTAR ? 120000 : 10000);
         batteryTimer->start();
+        // Darkstar: reads pause while the mouse is idle (see updateBattery) and resume with
+        // the next activity
+        if(_model == KeyMap::DARKSTAR){
+            darkstarLastActivity.start();
+            connect(this, &Kb::darkstarActivity, this, [this](){
+                darkstarLastActivity.start();
+                if(darkstarBatteryPaused){
+                    darkstarBatteryPaused = false;
+                    updateBattery();
+                    batteryTimer->start();
+                }
+            });
+        }
     }
 
     // Again, find an available notification node for macro definition
@@ -272,6 +286,13 @@ void Kb::updateLayout(bool stop){
 }
 
 void Kb::updateBattery(){
+    // Darkstar: no reads while the mouse is idle, so it can sleep
+    if(_model == KeyMap::DARKSTAR && darkstarLastActivity.isValid()
+            && DarkstarLights::isIdle(darkstarLastActivity.elapsed(), DarkstarLights::BATTERY_READ_IDLE_S)){
+        darkstarBatteryPaused = true;
+        batteryTimer->stop();
+        return;
+    }
     cmd.write(QString("@%1 get :battery\n").arg(notifyNumber).toLatin1());
     cmd.flush();
 }

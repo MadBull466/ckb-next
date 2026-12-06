@@ -296,6 +296,9 @@ private:
     void run();
 
     QElapsedTimer deviceIdleTimer;
+    // Darkstar: last mouse activity, and whether battery reads are paused while it is idle
+    QElapsedTimer darkstarLastActivity;
+    bool darkstarBatteryPaused = false;
 };
 
 #endif // KB_H
