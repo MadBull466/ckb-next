@@ -7,6 +7,7 @@
 #include "ckbsettings.h"
 #include "fwupgradedialog.h"
 #include "gesturewidget.h"
+#include <QScrollArea>
 #include "kbfirmware.h"
 #include "kbwidget.h"
 #include "kblightwidget.h"
@@ -81,6 +82,14 @@ KbWidget::KbWidget(QWidget *parent, Kb *_device, XWindowDetector* windowDetector
         // gestures are set on its paired mouse, which appears as a separate device.
         if(!device->features.contains("dongle")){
             ui->lightWidget->setDarkStar();
+            // The Lighting tab scrolls when the window is too small for it, so its settings
+            // never get pushed over each other
+            QScrollArea* lightScroll = new QScrollArea(ui->lightTab);
+            lightScroll->setFrameShape(QFrame::NoFrame);
+            lightScroll->setWidgetResizable(true);
+            lightScroll->setSizePolicy(ui->lightWidget->sizePolicy());
+            delete ui->gridLayout_2->replaceWidget(ui->lightWidget, lightScroll);
+            lightScroll->setWidget(ui->lightWidget);
             ui->tabWidget->insertTab(ui->tabWidget->indexOf(ui->devTab),
                                      new GestureWidget(device, ui->tabWidget), tr("Gestures"));
         }

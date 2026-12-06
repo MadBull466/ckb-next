@@ -9,7 +9,7 @@
 #include "keywidget.h"
 
 class QCheckBox;
-class QHBoxLayout;
+class QLayout;
 class QSpinBox;
 class KbPerf;
 
@@ -31,6 +31,9 @@ public:
     // Darkstar: main-lights timeout and in-use limit, and battery level on the DPI lights
     // (switch, timeout and in-use limit)
     void setDarkStar();
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
 
 private slots:
     void updateLight();
@@ -67,11 +70,15 @@ private:
     QSpinBox* lightsTimeoutBox = nullptr;
     QSpinBox* batteryOnLimitBox = nullptr;
     QSpinBox* lightsOnLimitBox = nullptr;
-    // Darkstar: a seconds box (0 = never) that saves its value with the given KbPerf setter
-    QSpinBox* newSecondsBox(const QString& toolTip, void (KbPerf::*setter)(int));
-    // Darkstar: a row with two labelled settings, kept apart so they read as separate
-    QHBoxLayout* newSettingsRow(const QString& firstLabel, QSpinBox* firstBox,
-                                const QString& secondLabel, QSpinBox* secondBox);
+    QSpinBox* batteryCooldownBox = nullptr;
+    QSpinBox* lightsCooldownBox = nullptr;
+    // Darkstar: a seconds box that saves its value with the given KbPerf setter. With a
+    // minimum of 0, 0 shows as "Never".
+    QSpinBox* newSecondsBox(const QString& toolTip, void (KbPerf::*setter)(int), int minimum = 0);
+    // Darkstar: a row of labelled settings, kept apart so they read as separate
+    QLayout* newSettingsRow(const QList<QPair<QString, QSpinBox*>>& settings);
+    // Darkstar: the rows made by newSettingsRow, which wrap in a narrow window
+    QList<QLayout*> darkstarRows;
     KbPerf* currentPerf() const;
     void updateDarkstarControls();
 };

@@ -100,6 +100,12 @@ public:
     inline void     batteryOnLimit(int seconds)                 { _batteryOnLimit = qBound(0, seconds, DarkstarLights::MAX_TIMEOUT_S); _needsSave = true; }
     inline int      lightsOnLimit() const                       { return _lightsOnLimit; }
     inline void     lightsOnLimit(int seconds)                  { _lightsOnLimit = qBound(0, seconds, DarkstarLights::MAX_TIMEOUT_S); _needsSave = true; }
+    // Darkstar: seconds the mouse must rest before the battery lights and the main lights turn
+    // back on after their active limit
+    inline int      batteryCooldown() const                     { return _batteryCooldown; }
+    inline void     batteryCooldown(int seconds)                { _batteryCooldown = qBound(DarkstarLights::MIN_COOLDOWN_S, seconds, DarkstarLights::MAX_TIMEOUT_S); _needsSave = true; }
+    inline int      lightsCooldown() const                      { return _lightsCooldown; }
+    inline void     lightsCooldown(int seconds)                 { _lightsCooldown = qBound(DarkstarLights::MIN_COOLDOWN_S, seconds, DarkstarLights::MAX_TIMEOUT_S); _needsSave = true; }
     const static int OTHER = DPI_COUNT;     // valid only with dpiColor
     inline QColor   dpiColor(int index) const                   { return dpiClr[index]; }
     inline void     dpiColor(int index, const QColor& newColor) { dpiClr[index] = newColor; _needsUpdate = _needsSave = true; }
@@ -194,15 +200,18 @@ private:
     int _lightsTimeout = DarkstarLights::DEFAULT_LIGHTS_TIMEOUT_S;
     int _batteryOnLimit = DarkstarLights::DEFAULT_BATTERY_ON_LIMIT_S;
     int _lightsOnLimit = DarkstarLights::DEFAULT_LIGHTS_ON_LIMIT_S;
+    int _batteryCooldown = DarkstarLights::DEFAULT_COOLDOWN_S;
+    int _lightsCooldown = DarkstarLights::DEFAULT_COOLDOWN_S;
     DarkstarLights::Band batteryBand = DarkstarLights::UNKNOWN;
     QElapsedTimer lastDarkstarActivity;
-    // Darkstar: start of the current period of use
-    QElapsedTimer darkstarInUse;
+    // Darkstar: start of the current period of use, for the main lights and the battery lights
+    // (they differ when their cool-downs differ)
+    QElapsedTimer darkstarLightsInUse, darkstarBatteryInUse;
     // Darkstar: DPI stage last seen by applyIndicators (-1 = none yet) and when it changed
     int darkstarDpiStage = -1;
     QElapsedTimer darkstarDpiChanged;
-    // Darkstar: true when lights with this inactive timeout and active limit are off
-    bool darkstarLightsOff(int timeoutS, int onLimitS) const;
+    // Darkstar: true when lights with this inactive timeout, period of use and active limit are off
+    bool darkstarLightsOff(int timeoutS, const QElapsedTimer& inUse, int onLimitS) const;
     // Darkstar: colours of the three DPI lights, bottom (dpiw0) to top (dpiw2)
     void setDarkstarDpiLights(const QRgb colors[3]);
 

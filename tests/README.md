@@ -59,7 +59,7 @@ A variant whose compiler or multilib support is missing is reported as SKIPPED.
 | `test_device_bragi` | `src/daemon/device_bragi.c` | `gesture` command (parsing, validation, replies, read / write failures, receiver vs. mouse, locking); activation neither reads nor writes the gesture settings; the poll pauses for a wireless Darkstar idle 10 minutes, never for a wired one or other devices |
 | `test_command` | `src/daemon/command.c` | `gesture` words reach the handler with their `@N` node; neighbouring commands keep their handlers; `gesture` still answered for a device that needs a firmware update |
 | `test_keymap_darkstar` | `src/daemon/keymap.c`, `keymap_patch.c` | tilt reports become one press and release of the right tilt key, wired and via the receiver; non-gesture reports, other mice and hardware mode; Darkstar button report; key names; the once-a-second `activity` line for the battery lights |
-| `test_darkstar_gui` | `src/gui/keymap.cpp`, `keyaction.cpp`, `macrotablemodel.cpp`, `darkstarlights.h` | Tilt controls in the binding map; default actions; macro "Add" key capture, and pausing the desktop's global shortcuts while the key editor has focus (through a fake); battery light bands and colours; main-lights timeout default and which lights it leaves to the battery |
+| `test_darkstar_gui` | `src/gui/keymap.cpp`, `keyaction.cpp`, `macrotablemodel.cpp`, `darkstarlights.h`, `flowlayout.cpp` | Tilt controls in the binding map; default actions; macro "Add" key capture, and pausing the desktop's global shortcuts while the key editor has focus (through a fake); battery light bands and colours; main-lights timeout default and which lights it leaves to the battery; cool-downs; Lighting tab settings moving to the next line when the window is narrow |
 | `test_gesturewidget` | `src/gui/gesturewidget.cpp` | Gestures tab: reads, display, writes, failures, stale replies, refresh |
 
 ## Conventions
@@ -137,7 +137,8 @@ These need the running application and are covered only by the manual checks in
   saving per mode (`isTimeUp` and `isBatteryLight` are tested);
 * the Darkstar in-use limits in the running GUI: `KbPerf::darkstarActivity` starting a period
   of use after a pause, `KbPerf::applyIndicators` turning the main or battery lights off after
-  it, the two "after being active for" boxes and their saving per mode (`startsUse` and `isTimeUp` are tested);
+  it, the two "after being active for" and two cool-down boxes and their saving per mode (`startsUse` and
+  `isTimeUp` are tested);
 * the poll thread skipping the real USB poll while the wireless Darkstar is idle, and the input
   thread recording the time of each Darkstar input (`darkstar_poll_paused` is tested);
 * the Darkstar battery reads in the running GUI: `Kb::updateBattery` pausing after 10 minutes

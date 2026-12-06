@@ -51,7 +51,9 @@ if (WITH_GUI)
         "${CKB_GUI_SRC}/keyaction.cpp"
         "${CKB_GUI_SRC}/keyaction.h"
         "${CKB_GUI_SRC}/macrotablemodel.cpp"
-        "${CKB_GUI_SRC}/macrotablemodel.h")
+        "${CKB_GUI_SRC}/macrotablemodel.h"
+        "${CKB_GUI_SRC}/flowlayout.cpp"
+        "${CKB_GUI_SRC}/flowlayout.h")
 
     # Gestures tab, driven by a fake device (gesturewidget.cpp is included by the test)
     add_executable(test_gesturewidget

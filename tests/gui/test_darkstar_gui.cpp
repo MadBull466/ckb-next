@@ -22,6 +22,7 @@
 //     existing "previous mode" default).
 
 #include <QtTest>
+#include "flowlayout.h"
 #include <QLineEdit>
 #include <QTableView>
 
@@ -131,7 +132,9 @@ private slots:
     void mainLightsTimeoutIsNeverByDefault();
     void onLimitTurnsTheLightsOffAfterTheSetTimeOfUse();
     void onLimitIsNeverByDefault();
-    void usePeriodStartsAfterAPause();
+    void usePeriodStartsAfterTheCooldown();
+    void cooldownCannotBeShorterThanTheActivityReports();
+    void settingsMoveToTheNextLineWhenTheWindowIsNarrow();
     void batteryReadsPauseAfterTenMinutesIdle();
     void onlyTheThreeDpiLightsAreBatteryLights();
     void dpiChangeShowsForThreeSeconds();
@@ -337,15 +340,53 @@ void TestDarkstarGui::onLimitIsNeverByDefault(){
     QVERIFY(!isTimeUp(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_BATTERY_ON_LIMIT_S));
 }
 
-void TestDarkstarGui::usePeriodStartsAfterAPause(){
+void TestDarkstarGui::usePeriodStartsAfterTheCooldown(){
+    // Default: 3 s, the fixed pause before the cool-down became a setting
+    QCOMPARE(DEFAULT_COOLDOWN_S, 3);
     // The first activity starts a period of use
-    QVERIFY(startsUse(false, 0));
+    QVERIFY(startsUse(false, 0, DEFAULT_COOLDOWN_S));
     // Activity reports come at most once a second while in use: that continues the period
-    QVERIFY(!startsUse(true, 1000));
-    QVERIFY(!startsUse(true, WAKE_PAUSE_MS - 1));
-    // After a pause, the next activity starts a new period, which turns the lights back on
-    QVERIFY(startsUse(true, WAKE_PAUSE_MS));
-    QVERIFY(WAKE_PAUSE_MS > 1000);
+    QVERIFY(!startsUse(true, 1000, DEFAULT_COOLDOWN_S));
+    QVERIFY(!startsUse(true, 2999, DEFAULT_COOLDOWN_S));
+    // After a rest of the cool-down, the next activity starts a new period, which turns the
+    // lights back on
+    QVERIFY(startsUse(true, 3000, DEFAULT_COOLDOWN_S));
+    // A longer cool-down needs a longer rest
+    QVERIFY(!startsUse(true, 59999, 60));
+    QVERIFY(startsUse(true, 60000, 60));
+}
+
+void TestDarkstarGui::cooldownCannotBeShorterThanTheActivityReports(){
+    // Reports come at most once a second, so a rest under MIN_COOLDOWN_S is still use
+    QCOMPARE(MIN_COOLDOWN_S, 2);
+    QVERIFY(!startsUse(true, 1999, 0));
+    QVERIFY(!startsUse(true, 1999, 1));
+    QVERIFY(startsUse(true, 2000, 0));
+}
+
+void TestDarkstarGui::settingsMoveToTheNextLineWhenTheWindowIsNarrow(){
+    // Three settings of 100 x 20, 32 apart, lines 6 apart (as on the Lighting tab)
+    QWidget window;
+    FlowLayout* row = new FlowLayout(32, 6);
+    window.setLayout(row);
+    QWidget* items[3];
+    for(QWidget*& item : items){
+        item = new QWidget(&window);
+        item->setFixedSize(100, 20);
+        row->addWidget(item);
+    }
+    // Wide enough: one line, which is also the preferred size
+    QCOMPARE(row->sizeHint(), QSize(364, 20));
+    QCOMPARE(row->heightForWidth(364), 20);
+    // One pixel too narrow for the third: it moves to the start of the next line
+    QCOMPARE(row->heightForWidth(363), 46);
+    row->setGeometry(QRect(0, 0, 300, 46));
+    QCOMPARE(items[0]->geometry(), QRect(0, 0, 100, 20));
+    QCOMPARE(items[1]->geometry(), QRect(132, 0, 100, 20));
+    QCOMPARE(items[2]->geometry(), QRect(0, 26, 100, 20));
+    // Narrower than two: one per line, never narrower than one setting
+    QCOMPARE(row->heightForWidth(150), 72);
+    QCOMPARE(row->minimumSize(), QSize(100, 20));
 }
 
 void TestDarkstarGui::batteryReadsPauseAfterTenMinutesIdle(){
