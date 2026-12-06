@@ -9,7 +9,7 @@
 > - Wireless battery reporting
 > - Forward, backward, left and right tilt gestures, bindable to any action on the **Binding** tab
 > - A **Gestures** tab to set each tilt's activation angle (10–80°) and turn each tilt on or off
-> - Battery level on the three DPI lights (3 green, 2 blue or 1 red), switched on or off on the **Lighting** tab, with its own timeout or **Never**. When it is off, those lights are coloured like any other zone
+> - Battery level on the three DPI lights: 3 green at 66 % or more, 2 blue from 33 % to 65 %, 1 red below 33 % (with a 2 % margin at each step, so the lights do not flicker between levels). Switched on or off on the **Lighting** tab, with its own timeout or **Never**. When it is off, those lights are coloured like any other zone
 > - A separate timeout for the mouse's other lights ("Turn the main lights off after", **Never** by default)
 > - Hovering over the Darkstar's battery tray icon shows the percentage ("Battery 72%")
 >
