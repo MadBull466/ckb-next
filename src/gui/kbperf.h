@@ -201,6 +201,10 @@ private:
     // Darkstar: DPI stage last seen by applyIndicators (-1 = none yet) and when it changed
     int darkstarDpiStage = -1;
     QElapsedTimer darkstarDpiChanged;
+    // Darkstar: true when lights with this inactive timeout and active limit are off
+    bool darkstarLightsOff(int timeoutS, int onLimitS) const;
+    // Darkstar: colours of the three DPI lights, bottom (dpiw0) to top (dpiw2)
+    void setDarkstarDpiLights(const QRgb colors[3]);
 
     // Mouse settings
     height _liftHeight;

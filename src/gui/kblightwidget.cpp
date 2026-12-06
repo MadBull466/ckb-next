@@ -233,51 +233,21 @@ void KbLightWidget::setDarkStar(){
     batteryBox = new QCheckBox(tr("Show battery level on DPI lights"), this);
     batteryBox->setToolTip(tr("3 green: 66 % or more, 2 blue: 33 % to 65 %, 1 red: below 33 %."));
 
-    // Gap between the two settings on a row, so they read as separate settings
-    const int SETTING_GAP = 32;
-
-    QLabel* timeoutLabel = new QLabel(tr("Turn the battery lights off after being inactive for:"), this);
-    batteryTimeoutBox = new QSpinBox(this);
-    batteryTimeoutBox->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
-    batteryTimeoutBox->setSuffix(tr(" s"));
-    batteryTimeoutBox->setSpecialValueText(tr("Never"));
-    batteryTimeoutBox->setToolTip(tr("Seconds without mouse activity before the battery lights turn off. 0 = never."));
-    timeoutLabel->setBuddy(batteryTimeoutBox);
-
-    QLabel* batteryOnLimitLabel = new QLabel(tr("Turn the battery lights off after being active for:"), this);
-    batteryOnLimitBox = newOnLimitBox();
-    batteryOnLimitLabel->setBuddy(batteryOnLimitBox);
-
-    QHBoxLayout* timeoutRow = new QHBoxLayout();
-    timeoutRow->addWidget(timeoutLabel);
-    timeoutRow->addWidget(batteryTimeoutBox);
-    timeoutRow->addSpacing(SETTING_GAP);
-    timeoutRow->addWidget(batteryOnLimitLabel);
-    timeoutRow->addWidget(batteryOnLimitBox);
-    timeoutRow->addStretch();
-
+    const QString onLimitTip = tr("Seconds of mouse activity before the lights turn off, even while the mouse is still in use. "
+                                  "They come back on when the mouse is moved after a pause of a few seconds. 0 = never.");
+    batteryTimeoutBox = newSecondsBox(tr("Seconds without mouse activity before the battery lights turn off. 0 = never."),
+                                      &KbPerf::batteryTimeout);
+    batteryOnLimitBox = newSecondsBox(onLimitTip, &KbPerf::batteryOnLimit);
     // Main lights: every other LED (and the DPI lights when they do not show the battery)
-    QLabel* lightsTimeoutLabel = new QLabel(tr("Turn the main lights off after being inactive for:"), this);
-    lightsTimeoutBox = new QSpinBox(this);
-    lightsTimeoutBox->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
-    lightsTimeoutBox->setSuffix(tr(" s"));
-    lightsTimeoutBox->setSpecialValueText(tr("Never"));
-    lightsTimeoutBox->setToolTip(tr("Seconds without mouse activity before the mouse's lights turn off. 0 = never."));
-    lightsTimeoutLabel->setBuddy(lightsTimeoutBox);
-    QLabel* lightsOnLimitLabel = new QLabel(tr("Turn the main lights off after being active for:"), this);
-    lightsOnLimitBox = newOnLimitBox();
-    lightsOnLimitLabel->setBuddy(lightsOnLimitBox);
-    QHBoxLayout* lightsTimeoutRow = new QHBoxLayout();
-    lightsTimeoutRow->addWidget(lightsTimeoutLabel);
-    lightsTimeoutRow->addWidget(lightsTimeoutBox);
-    lightsTimeoutRow->addSpacing(SETTING_GAP);
-    lightsTimeoutRow->addWidget(lightsOnLimitLabel);
-    lightsTimeoutRow->addWidget(lightsOnLimitBox);
-    lightsTimeoutRow->addStretch();
+    lightsTimeoutBox = newSecondsBox(tr("Seconds without mouse activity before the mouse's lights turn off. 0 = never."),
+                                     &KbPerf::lightsTimeout);
+    lightsOnLimitBox = newSecondsBox(onLimitTip, &KbPerf::lightsOnLimit);
 
-    ui->verticalLayout->addLayout(lightsTimeoutRow);
+    ui->verticalLayout->addLayout(newSettingsRow(tr("Turn the main lights off after being inactive for:"), lightsTimeoutBox,
+                                                 tr("Turn the main lights off after being active for:"), lightsOnLimitBox));
     ui->verticalLayout->addWidget(batteryBox);
-    ui->verticalLayout->addLayout(timeoutRow);
+    ui->verticalLayout->addLayout(newSettingsRow(tr("Turn the battery lights off after being inactive for:"), batteryTimeoutBox,
+                                                 tr("Turn the battery lights off after being active for:"), batteryOnLimitBox));
 
     connect(batteryBox, &QCheckBox::clicked, this, [this](bool checked){
         if(KbPerf* perf = currentPerf())
@@ -285,33 +255,38 @@ void KbLightWidget::setDarkStar(){
         batteryTimeoutBox->setEnabled(checked);
         batteryOnLimitBox->setEnabled(checked);
     });
-    connect(batteryTimeoutBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int seconds){
-        if(KbPerf* perf = currentPerf())
-            perf->batteryTimeout(seconds);
-    });
-    connect(lightsTimeoutBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int seconds){
-        if(KbPerf* perf = currentPerf())
-            perf->lightsTimeout(seconds);
-    });
-    connect(batteryOnLimitBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int seconds){
-        if(KbPerf* perf = currentPerf())
-            perf->batteryOnLimit(seconds);
-    });
-    connect(lightsOnLimitBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int seconds){
-        if(KbPerf* perf = currentPerf())
-            perf->lightsOnLimit(seconds);
-    });
     updateDarkstarControls();
 }
 
-QSpinBox* KbLightWidget::newOnLimitBox(){
+QSpinBox* KbLightWidget::newSecondsBox(const QString& toolTip, void (KbPerf::*setter)(int)){
     QSpinBox* box = new QSpinBox(this);
     box->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
     box->setSuffix(tr(" s"));
     box->setSpecialValueText(tr("Never"));
-    box->setToolTip(tr("Seconds of mouse activity before the lights turn off, even while the mouse is still in use. "
-                       "They come back on when the mouse is moved after a pause of a few seconds. 0 = never."));
+    box->setToolTip(toolTip);
+    connect(box, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, setter](int seconds){
+        if(KbPerf* perf = currentPerf())
+            (perf->*setter)(seconds);
+    });
     return box;
+}
+
+QHBoxLayout* KbLightWidget::newSettingsRow(const QString& firstLabel, QSpinBox* firstBox,
+                                           const QString& secondLabel, QSpinBox* secondBox){
+    // Gap between the two settings on a row, so they read as separate settings
+    const int SETTING_GAP = 32;
+    QHBoxLayout* row = new QHBoxLayout();
+    QLabel* label = new QLabel(firstLabel, this);
+    label->setBuddy(firstBox);
+    row->addWidget(label);
+    row->addWidget(firstBox);
+    row->addSpacing(SETTING_GAP);
+    label = new QLabel(secondLabel, this);
+    label->setBuddy(secondBox);
+    row->addWidget(label);
+    row->addWidget(secondBox);
+    row->addStretch();
+    return row;
 }
 
 KbPerf* KbLightWidget::currentPerf() const {

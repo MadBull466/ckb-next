@@ -4,8 +4,8 @@
 //   - corsair_bragi_mousecopy(): Darkstar button mapping, which must not touch the tilt keys
 //   - patchkeys(): the Darkstar key names, and the 13th mouse light zone, which is an empty
 //     slot in the shared key table until the Darkstar patch names it
-//   - notify_darkstar_activity(): an "activity" line on movement or scrolling, at most once
-//     a second, Darkstar in software mode only (drives the GUI's light timeouts)
+//   - darkstar_input(): an "activity" line on movement or scrolling, at most once a second,
+//     Darkstar in software mode only (drives the GUI's light timeouts)
 //
 // Where the expected values come from:
 //   - the gesture report (64 bytes, 00/01 09 00 01 <direction 0-3>) and the direction
@@ -16,8 +16,7 @@
 //   - the button names behind each report bit and the missing wheel byte: only the code and
 //     its comments. Those tests are characterization tests (tests/README.md, needs review);
 //   - the "activity" line, its once-a-second limit and what counts as activity (movement,
-//     scrolling): the battery lights section of src/daemon/darkstar-gestures.md, which follows
-//     the owner's darkstar-battery.py (activity = relative motion, scrolling, buttons).
+//     scrolling): the battery lights section of src/daemon/darkstar-gestures.md.
 //
 // keymap.c is compiled into this file unchanged; keymap_patch.c is linked alongside.
 // Its dependencies (locks, notification handling, OS input) are replaced by the fakes below.
@@ -147,7 +146,7 @@ static void reset(void){
     notification_count = 0;
     notification_allowed = 0;
     memset(imutex_depth, 0, sizeof(imutex_depth));
-    memset(darkstar_activity_sent, 0, sizeof(darkstar_activity_sent));
+    memset(darkstar_activity_sent_ms, 0, sizeof(darkstar_activity_sent_ms));
     notify_count = 0;
     notify_node = -2;
     notify_text[0] = 0;

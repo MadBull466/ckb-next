@@ -1,7 +1,9 @@
 # ckb-next unit tests (Corsair Darkstar support)
 
 Host-side unit tests for the Darkstar code added in this fork: the daemon's tilt gesture
-input and `gesture` command, and the GUI's Tilt bindings, Gestures tab and macro key editor.
+input, `gesture` command, "activity" notifications and idle poll pause, and the GUI's Tilt
+bindings, Gestures tab, macro key editor, battery and DPI lights, light timeouts and battery
+read pause.
 They need no device and no display.
 
 ## Concept
@@ -125,17 +127,17 @@ These need the running application and are covered only by the manual checks in
   `Kb::readNotify` forwarding `activity` (a one-word line, so it is handled before the
   two-word check; missing that once meant movement never woke the lights, found on the
   mouse), the Lighting tab's switch and timeout box and their
-  saving per mode (the timeout rule itself is tested: `DarkstarLights::isIdle`);
+  saving per mode (the timeout rule itself is tested: `DarkstarLights::isTimeUp`);
 * the Darkstar DPI change display in the running GUI: `KbPerf::applyIndicators` noticing the
   stage change and showing it for 3 seconds over the battery lights, only with "Use DPI
   indicator" ticked (`DPI_SHOW_MS`, `DPI_COLOR`
   and `dpiLights` are tested);
 * the Darkstar main-lights timeout in the running GUI: `KbPerf::applyIndicators` turning the
   other LEDs off after it, the Lighting tab's "Turn the main lights off after being inactive for" box and its
-  saving per mode (`isIdle` and `isBatteryLight` are tested);
+  saving per mode (`isTimeUp` and `isBatteryLight` are tested);
 * the Darkstar in-use limits in the running GUI: `KbPerf::darkstarActivity` starting a period
   of use after a pause, `KbPerf::applyIndicators` turning the main or battery lights off after
-  it, the two "after being active for" boxes and their saving per mode (`startsUse` and `isOnTooLong` are tested);
+  it, the two "after being active for" boxes and their saving per mode (`startsUse` and `isTimeUp` are tested);
 * the poll thread skipping the real USB poll while the wireless Darkstar is idle, and the input
   thread recording the time of each Darkstar input (`darkstar_poll_paused` is tested);
 * the Darkstar battery reads in the running GUI: `Kb::updateBattery` pausing after 10 minutes

@@ -16,6 +16,7 @@
 // - DPI change: the DPI lights show the new DPI stage in turquoise for 3 seconds, then go back.
 
 #include <QColor>
+#include <QElapsedTimer>
 #include <QString>
 #include <QtGlobal>
 
@@ -50,20 +51,21 @@ inline int dpiLights(int stage){
     }
 }
 
-// True when the lights should be off: a timeout is set and the mouse has been idle that long
-inline bool isIdle(qint64 idleMs, int timeoutS){
-    return timeoutS > 0 && idleMs >= qint64(timeoutS) * 1000;
+// True when a time limit is set (0 = never) and elapsedMs has reached it. Used for the
+// inactive timeouts, the active limits and the battery read pause.
+inline bool isTimeUp(qint64 elapsedMs, int limitS){
+    return limitS > 0 && elapsedMs >= qint64(limitS) * 1000;
+}
+
+// The same for a timer: false while the timer has not started
+inline bool isTimeUp(const QElapsedTimer& timer, int limitS){
+    return timer.isValid() && isTimeUp(timer.elapsed(), limitS);
 }
 
 // True when mouse activity starts a new period of use: the first activity, or the first
 // after a pause
 inline bool startsUse(bool hadActivity, qint64 msSinceActivity){
     return !hadActivity || msSinceActivity >= WAKE_PAUSE_MS;
-}
-
-// True when the lights should be off: a limit is set and the mouse has been in use that long
-inline bool isOnTooLong(qint64 inUseMs, int limitS){
-    return limitS > 0 && inUseMs >= qint64(limitS) * 1000;
 }
 
 enum Band { UNKNOWN, LOW, MEDIUM, HIGH };

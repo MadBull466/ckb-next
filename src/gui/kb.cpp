@@ -287,8 +287,7 @@ void Kb::updateLayout(bool stop){
 
 void Kb::updateBattery(){
     // Darkstar: no reads while the mouse is idle, so it can sleep
-    if(_model == KeyMap::DARKSTAR && darkstarLastActivity.isValid()
-            && DarkstarLights::isIdle(darkstarLastActivity.elapsed(), DarkstarLights::BATTERY_READ_IDLE_S)){
+    if(_model == KeyMap::DARKSTAR && DarkstarLights::isTimeUp(darkstarLastActivity, DarkstarLights::BATTERY_READ_IDLE_S)){
         darkstarBatteryPaused = true;
         batteryTimer->stop();
         return;

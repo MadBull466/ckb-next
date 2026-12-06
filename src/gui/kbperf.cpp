@@ -205,14 +205,14 @@ void KbPerf::load(CkbSettingsBase& settings){
         _dpiIndicator = settings.value("Indicators/DPI", true).toBool();
     }
     _batteryIndicator = settings.value("Indicators/Battery", true).toBool();
-    _batteryTimeout = qBound(0, settings.value("Indicators/BatteryTimeout", DarkstarLights::DEFAULT_BATTERY_TIMEOUT_S).toInt(),
-                             DarkstarLights::MAX_TIMEOUT_S);
-    _lightsTimeout = qBound(0, settings.value("Indicators/LightsTimeout", DarkstarLights::DEFAULT_LIGHTS_TIMEOUT_S).toInt(),
-                            DarkstarLights::MAX_TIMEOUT_S);
-    _batteryOnLimit = qBound(0, settings.value("Indicators/BatteryOnLimit", DarkstarLights::DEFAULT_BATTERY_ON_LIMIT_S).toInt(),
-                             DarkstarLights::MAX_TIMEOUT_S);
-    _lightsOnLimit = qBound(0, settings.value("Indicators/LightsOnLimit", DarkstarLights::DEFAULT_LIGHTS_ON_LIMIT_S).toInt(),
-                            DarkstarLights::MAX_TIMEOUT_S);
+    // Darkstar light times in seconds, 0 = never
+    const auto seconds = [&settings](const char* key, int defaultS){
+        return qBound(0, settings.value(key, defaultS).toInt(), DarkstarLights::MAX_TIMEOUT_S);
+    };
+    _batteryTimeout = seconds("Indicators/BatteryTimeout", DarkstarLights::DEFAULT_BATTERY_TIMEOUT_S);
+    _lightsTimeout = seconds("Indicators/LightsTimeout", DarkstarLights::DEFAULT_LIGHTS_TIMEOUT_S);
+    _batteryOnLimit = seconds("Indicators/BatteryOnLimit", DarkstarLights::DEFAULT_BATTERY_ON_LIMIT_S);
+    _lightsOnLimit = seconds("Indicators/LightsOnLimit", DarkstarLights::DEFAULT_LIGHTS_ON_LIMIT_S);
     // Read indicator settings
     if(readIndicators){
         SGroup subGroup(settings, "Indicators");
@@ -504,21 +504,13 @@ void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT
     const bool darkstar = this->modeParent()->bind()->map().model() == KeyMap::DARKSTAR;
     const bool batteryLights = darkstar && _batteryIndicator && batteryBand != DarkstarLights::UNKNOWN;
     if(batteryLights){
-        const bool idle = (lastDarkstarActivity.isValid()
-                           && DarkstarLights::isIdle(lastDarkstarActivity.elapsed(), _batteryTimeout))
-                || (darkstarInUse.isValid() && DarkstarLights::isOnTooLong(darkstarInUse.elapsed(), _batteryOnLimit));
         QRgb colors[3];
-        DarkstarLights::colors(batteryBand, idle, colors);
-        light()->setIndicator("dpiw0", colors[0]);
-        light()->setIndicator("dpiw1", colors[1]);
-        light()->setIndicator("dpiw2", colors[2]);
+        DarkstarLights::colors(batteryBand, darkstarLightsOff(_batteryTimeout, _batteryOnLimit), colors);
+        setDarkstarDpiLights(colors);
     }
     // Darkstar main lights: after their own timeout or in-use limit every other LED turns off,
     // over any lighting or indicator, until the mouse is used again
-    if(darkstar && ((lastDarkstarActivity.isValid()
-                     && DarkstarLights::isIdle(lastDarkstarActivity.elapsed(), _lightsTimeout))
-                    || (darkstarInUse.isValid()
-                        && DarkstarLights::isOnTooLong(darkstarInUse.elapsed(), _lightsOnLimit)))){
+    if(darkstar && darkstarLightsOff(_lightsTimeout, _lightsOnLimit)){
         for(const Key& key : light()->map()){
             if(key.hasLed && !(batteryLights && DarkstarLights::isBatteryLight(key.name)))
                 light()->setIndicator(key.name, qRgb(0, 0, 0));
@@ -540,9 +532,10 @@ void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT
         }
         if(_dpiIndicator && darkstarDpiChanged.isValid() && darkstarDpiChanged.elapsed() < DarkstarLights::DPI_SHOW_MS){
             const int lit = DarkstarLights::dpiLights(stage);
-            light()->setIndicator("dpiw0", lit & 1 ? DarkstarLights::DPI_COLOR : qRgb(0, 0, 0));
-            light()->setIndicator("dpiw1", lit & 2 ? DarkstarLights::DPI_COLOR : qRgb(0, 0, 0));
-            light()->setIndicator("dpiw2", lit & 4 ? DarkstarLights::DPI_COLOR : qRgb(0, 0, 0));
+            QRgb colors[3];
+            for(int i = 0; i < 3; i++)
+                colors[i] = lit & (1 << i) ? DarkstarLights::DPI_COLOR : qRgb(0, 0, 0);
+            setDarkstarDpiLights(colors);
         }
     }
     if(_iOpacity <= 0.f)
@@ -647,6 +640,16 @@ void KbPerf::setBattery(uint battery, BatteryStatus charging)
         if(!lastDarkstarActivity.isValid())
             darkstarActivity();
     }
+}
+
+bool KbPerf::darkstarLightsOff(int timeoutS, int onLimitS) const {
+    return DarkstarLights::isTimeUp(lastDarkstarActivity, timeoutS) || DarkstarLights::isTimeUp(darkstarInUse, onLimitS);
+}
+
+void KbPerf::setDarkstarDpiLights(const QRgb colors[3]){
+    light()->setIndicator("dpiw0", colors[0]);
+    light()->setIndicator("dpiw1", colors[1]);
+    light()->setIndicator("dpiw2", colors[2]);
 }
 
 void KbPerf::darkstarActivity(){

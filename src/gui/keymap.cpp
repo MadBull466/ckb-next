@@ -667,7 +667,7 @@ static const Key DarkstarKeys[] = {
     {nullptr, "Bar 5",        "bar5",       60, 28, 6,  6,  true,  false},
 };
 
-#define KEYCOUNT_DARKSTAR_W    (sizeof(DarkstarKeys) / sizeof(Key))
+#define KEYCOUNT_DARKSTAR    (sizeof(DarkstarKeys) / sizeof(Key))
 
 #define DARKSTAR_WIDTH       72
 #define DARKSTAR_HEIGHT      67
@@ -1527,7 +1527,7 @@ static QHash<QString, Key> getMap(KeyMap::Model model, KeyMap::Layout layout){
         break;
     }
     case KeyMap::DARKSTAR:{
-        for(const Key* key = DarkstarKeys; key < DarkstarKeys + KEYCOUNT_DARKSTAR_W; key++){
+        for(const Key* key = DarkstarKeys; key < DarkstarKeys + KEYCOUNT_DARKSTAR; key++){
             // Keyboard keys are written from the center because that's where the LEDs are, but the mouse buttons are odd shapes so they're
             // written from the upper left
             Key translatedKey = *key;
