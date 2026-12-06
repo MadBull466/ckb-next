@@ -88,7 +88,8 @@ QString KeyAction::defaultAction(const QString& key, KeyMap::Model model){
         return "$mode:-3";
     if(key == "profdn")
         return "$mode:-4";
-    if(key == "profup")
+    // Only the Darkstar's profile up button switches modes by default
+    if(model == KeyMap::DARKSTAR && key == "profup")
         return "$mode:-3";
 
     // The K70 CORE RGB only has a dial. Bind the Volume Barrel/Mute for its rotation/press.
