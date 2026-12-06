@@ -395,8 +395,8 @@
     </message>
     <message>
         <location filename="../../colorbutton.cpp" line="96"/>
-        <source>A system configuration that can lead to instability issues with this software has been detected.&lt;br&gt;&lt;br&gt;If this application locks up after clicking the OK button below, please refer to &lt;a href=&quot;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting#glib-critical-errors-and-lock-up-at-colour-chooser&quot;&gt;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting#glib-critical-errors-and-lock-up-at-colour-chooser&lt;/a&gt;</source>
-        <translation>Εντοπίστηκε μια ρύθμιση συστήματος που μπορεί να οδηγήσει σε αστάθεια.&lt;br&gt;&lt;br&gt;Αν αυτή η εφαρμογή παγώσει αφού κάνετε κλικ στο OK, παρακαλώ διαβάστε το &lt;a href=&quot;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting#glib-critical-errors-and-lock-up-at-colour-chooser&quot;&gt;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting#glib-critical-errors-and-lock-up-at-colour-chooser&lt;/a&gt;</translation>
+        <source>A system configuration that can lead to instability issues with this software has been detected.&lt;br&gt;&lt;br&gt;If this application locks up after clicking the OK button below, please refer to &lt;a href=&quot;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting-GLib-Critical-Errors&quot;&gt;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting-GLib-Critical-Errors&lt;/a&gt;</source>
+        <translation>Εντοπίστηκε μια ρύθμιση συστήματος που μπορεί να οδηγήσει σε αστάθεια.&lt;br&gt;&lt;br&gt;Αν αυτή η εφαρμογή παγώσει αφού κάνετε κλικ στο OK, παρακαλώ διαβάστε το &lt;a href=&quot;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting-GLib-Critical-Errors&quot;&gt;https://github.com/ckb-next/ckb-next/wiki/Troubleshooting-GLib-Critical-Errors&lt;/a&gt;</translation>
     </message>
 </context>
 <context>
