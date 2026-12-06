@@ -93,18 +93,23 @@ RebindWidget::RebindWidget(QWidget *parent) :
     ui->tableView->setModel(&macroLines);
     ui->tableView->setColumnWidth(0, 24);
     ui->tableView->setItemDelegateForColumn(0, macroDelegate);
+    MacroKeyDelegate* macroKeyDelegate = new MacroKeyDelegate(ui->tableView);
+    ui->tableView->setItemDelegateForColumn(1, macroKeyDelegate);
     connect(ui->tableView->verticalScrollBar(), &QScrollBar::rangeChanged, this, [this](int min, int max){
         ui->tableView->verticalScrollBar()->setValue(max);
     });
 
     // Detect when the user closes the editor. Needed for when they press esc after they have added a new row manually
-    connect(ui->tableView->itemDelegate(), &QAbstractItemDelegate::closeEditor, this, [this](QWidget* e, QAbstractItemDelegate::EndEditHint h = QAbstractItemDelegate::NoHint){
+    const auto onCloseEditor = [this](QWidget* e, QAbstractItemDelegate::EndEditHint h = QAbstractItemDelegate::NoHint){
         setLocalUiElementsEnabled(ui, true);
         ui->btnStartMacro->setEnabled(true);
         if(h != QAbstractItemDelegate::RevertModelCache)
             return;
         macroLines.removeEmptyRowAtEnd();
-    });
+    };
+    connect(ui->tableView->itemDelegate(), &QAbstractItemDelegate::closeEditor, this, onCloseEditor);
+    // The key column (edited by the Add button) has its own delegate
+    connect(macroKeyDelegate, &QAbstractItemDelegate::closeEditor, this, onCloseEditor);
     connect(&macroLines, &QAbstractTableModel::dataChanged, this, &RebindWidget::regeneratePreview);
     connect(&macroLines, &QAbstractTableModel::modelReset, this, &RebindWidget::regeneratePreview);
     ui->tableView->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);

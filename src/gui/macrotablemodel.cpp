@@ -3,6 +3,8 @@
 #include <QStringBuilder>
 #include <QMimeData>
 #include <QIODevice>
+#include <QKeyEvent>
+#include <QLineEdit>
 
 const QSet<QString> MacroTableModel::validMacroKeys =
         QSet<QString>{"esc",
@@ -548,4 +550,74 @@ void MacroTableModel::removeEmptyRowAtEnd(){
     emit beginRemoveRows(QModelIndex(), i, i);
     macroLines.remove(i);
     emit endRemoveRows();
+}
+
+// Evdev key codes (linux/input-event-codes.h) of keys that type no text, mapped to macro key names.
+// Esc is left out so it still cancels editing.
+static QString macroKeyFromEvdev(quint32 code){
+    switch(code){
+    case 14:  return QStringLiteral("bspace");
+    case 15:  return QStringLiteral("tab");
+    case 28:  return QStringLiteral("enter");
+    case 29:  return QStringLiteral("lctrl");
+    case 42:  return QStringLiteral("lshift");
+    case 54:  return QStringLiteral("rshift");
+    case 56:  return QStringLiteral("lalt");
+    case 58:  return QStringLiteral("caps");
+    case 59: case 60: case 61: case 62: case 63:
+    case 64: case 65: case 66: case 67: case 68:
+              return QStringLiteral("f%1").arg(code - 58);
+    case 69:  return QStringLiteral("numlock");
+    case 70:  return QStringLiteral("scroll");
+    case 87:  return QStringLiteral("f11");
+    case 88:  return QStringLiteral("f12");
+    case 96:  return QStringLiteral("numenter");
+    case 97:  return QStringLiteral("rctrl");
+    case 99:  return QStringLiteral("prtscn");
+    case 100: return QStringLiteral("ralt");
+    case 102: return QStringLiteral("home");
+    case 103: return QStringLiteral("up");
+    case 104: return QStringLiteral("pgup");
+    case 105: return QStringLiteral("left");
+    case 106: return QStringLiteral("right");
+    case 107: return QStringLiteral("end");
+    case 108: return QStringLiteral("down");
+    case 109: return QStringLiteral("pgdn");
+    case 110: return QStringLiteral("ins");
+    case 111: return QStringLiteral("del");
+    case 113: return QStringLiteral("mute");
+    case 114: return QStringLiteral("voldn");
+    case 115: return QStringLiteral("volup");
+    case 119: return QStringLiteral("pause");
+    case 125: return QStringLiteral("lwin");
+    case 126: return QStringLiteral("rwin");
+    case 127: return QStringLiteral("rmenu");
+    case 163: return QStringLiteral("next");
+    case 164: return QStringLiteral("play");
+    case 165: return QStringLiteral("prev");
+    case 166: return QStringLiteral("stop");
+    case 183: case 184: case 185: case 186:
+    case 187: case 188: case 189: case 190:
+              return QStringLiteral("f%1").arg(code - 170);
+    default:  return QString();
+    }
+}
+
+bool MacroKeyDelegate::eventFilter(QObject* object, QEvent* event){
+#ifdef Q_OS_LINUX
+    // Runs before QStyledItemDelegate's own filter, so Tab and Enter can be captured too
+    QLineEdit* editor = qobject_cast<QLineEdit*>(object);
+    if(editor && event->type() == QEvent::KeyPress && editor->text().isEmpty()){
+        // On X11 and Wayland the native scan code is the XKB keycode: evdev code + 8
+        const quint32 scanCode = static_cast<QKeyEvent*>(event)->nativeScanCode();
+        const QString key = scanCode > 8 ? macroKeyFromEvdev(scanCode - 8) : QString();
+        if(!key.isEmpty()){
+            editor->setText(key);
+            emit commitData(editor);
+            emit closeEditor(editor, QAbstractItemDelegate::NoHint);
+            return true;
+        }
+    }
+#endif
+    return QStyledItemDelegate::eventFilter(object, event);
 }

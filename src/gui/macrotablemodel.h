@@ -83,4 +83,14 @@ public:
     void setEditorData(QWidget* editor, const QModelIndex& index) const;
 };
 
+// Key column editor. Typing a key name works as before; in addition, pressing a key that
+// types no text (Ctrl, Shift, F1, arrows, Enter...) into an empty editor fills in its name.
+class MacroKeyDelegate : public QStyledItemDelegate{
+    Q_OBJECT
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+protected:
+    bool eventFilter(QObject* object, QEvent* event) override;
+};
+
 #endif // MACROTABLEMODEL_H
