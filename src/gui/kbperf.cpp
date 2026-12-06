@@ -203,10 +203,10 @@ void KbPerf::load(CkbSettingsBase& settings){
         _dpiIndicator = settings.value("Indicators/DPI", true).toBool();
     }
     _batteryIndicator = settings.value("Indicators/Battery", true).toBool();
-    _batteryTimeout = qBound(0, settings.value("Indicators/BatteryTimeout", DarkstarBatteryLights::DEFAULT_TIMEOUT_S).toInt(),
-                             DarkstarBatteryLights::MAX_TIMEOUT_S);
-    _lightsTimeout = qBound(0, settings.value("Indicators/LightsTimeout", DarkstarBatteryLights::DEFAULT_LIGHTS_TIMEOUT_S).toInt(),
-                            DarkstarBatteryLights::MAX_TIMEOUT_S);
+    _batteryTimeout = qBound(0, settings.value("Indicators/BatteryTimeout", DarkstarLights::DEFAULT_BATTERY_TIMEOUT_S).toInt(),
+                             DarkstarLights::MAX_TIMEOUT_S);
+    _lightsTimeout = qBound(0, settings.value("Indicators/LightsTimeout", DarkstarLights::DEFAULT_LIGHTS_TIMEOUT_S).toInt(),
+                            DarkstarLights::MAX_TIMEOUT_S);
     // Read indicator settings
     if(readIndicators){
         SGroup subGroup(settings, "Indicators");
@@ -262,9 +262,11 @@ void KbPerf::save(CkbSettingsBase& settings){
     {
         SGroup subGroup(settings, "Indicators");
         settings.setValue("DPI", _dpiIndicator);
-        settings.setValue("Battery", _batteryIndicator);
-        settings.setValue("BatteryTimeout", _batteryTimeout);
-        settings.setValue("LightsTimeout", _lightsTimeout);
+        if(this->modeParent()->bind()->map().model() == KeyMap::DARKSTAR){
+            settings.setValue("Battery", _batteryIndicator);
+            settings.setValue("BatteryTimeout", _batteryTimeout);
+            settings.setValue("LightsTimeout", _lightsTimeout);
+        }
         for(int i = 0; i < I_COUNT; i++){
             SGroup subGroup_(settings, QString::number(i));
             settings.setValue("RGB0", iColor[i][0].name(QColor::HexArgb));
@@ -489,15 +491,15 @@ void KbPerf::lightIndicator(const char* name, QRgb rgba){
 
 void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT]){
     light()->resetIndicators();
-    // Darkstar battery lights. They are set before the indicator opacity applies and take
-    // the three DPI lights from the DPI indicator, so nothing else changes them.
+    // Darkstar battery lights. They are fully opaque and set before the indicator opacity
+    // applies; only the DPI change display below shows over them.
     const bool darkstar = this->modeParent()->bind()->map().model() == KeyMap::DARKSTAR;
-    const bool batteryLights = darkstar && _batteryIndicator && batteryBand != DarkstarBatteryLights::UNKNOWN;
+    const bool batteryLights = darkstar && _batteryIndicator && batteryBand != DarkstarLights::UNKNOWN;
     if(batteryLights){
         const bool idle = lastDarkstarActivity.isValid()
-                && DarkstarBatteryLights::isIdle(lastDarkstarActivity.elapsed(), _batteryTimeout);
+                && DarkstarLights::isIdle(lastDarkstarActivity.elapsed(), _batteryTimeout);
         QRgb colors[3];
-        DarkstarBatteryLights::colors(batteryBand, idle, colors);
+        DarkstarLights::colors(batteryBand, idle, colors);
         light()->setIndicator("dpiw0", colors[0]);
         light()->setIndicator("dpiw1", colors[1]);
         light()->setIndicator("dpiw2", colors[2]);
@@ -505,12 +507,32 @@ void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT
     // Darkstar main lights: after their own timeout every other LED turns off, over any
     // lighting or indicator, until the mouse is used again
     if(darkstar && lastDarkstarActivity.isValid()
-            && DarkstarBatteryLights::isIdle(lastDarkstarActivity.elapsed(), _lightsTimeout)){
+            && DarkstarLights::isIdle(lastDarkstarActivity.elapsed(), _lightsTimeout)){
         for(const Key& key : light()->map()){
-            if(key.hasLed && !(batteryLights && DarkstarBatteryLights::isBatteryLight(key.name)))
+            if(key.hasLed && !(batteryLights && DarkstarLights::isBatteryLight(key.name)))
                 light()->setIndicator(key.name, qRgb(0, 0, 0));
         }
         return;
+    }
+    // Darkstar DPI change: with the DPI indicator on, the three DPI lights show the new DPI
+    // stage for a few seconds, over the battery lights and the lighting. They never show
+    // the DPI level otherwise.
+    if(darkstar){
+        int stage = pushedDpis.isEmpty() ? baseDpiIdx() : _sniper - 1;
+        if(stage == -1 || stage > OTHER)
+            stage = OTHER;
+        if(stage != darkstarDpiStage){
+            // Not on the first frame, so opening a mode does not count as a change
+            if(darkstarDpiStage != -1)
+                darkstarDpiChanged.start();
+            darkstarDpiStage = stage;
+        }
+        if(_dpiIndicator && darkstarDpiChanged.isValid() && darkstarDpiChanged.elapsed() < DarkstarLights::DPI_SHOW_MS){
+            const int lit = DarkstarLights::dpiLights(stage);
+            light()->setIndicator("dpiw0", lit & 1 ? DarkstarLights::DPI_COLOR : qRgb(0, 0, 0));
+            light()->setIndicator("dpiw1", lit & 2 ? DarkstarLights::DPI_COLOR : qRgb(0, 0, 0));
+            light()->setIndicator("dpiw2", lit & 4 ? DarkstarLights::DPI_COLOR : qRgb(0, 0, 0));
+        }
     }
     if(_iOpacity <= 0.f)
         return;
@@ -539,13 +561,8 @@ void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT
                     }
                 }
             }
-        } else if (this->modeParent()->bind()->map().model() == KeyMap::DARKSTAR && !batteryLights) {
-            lightIndicator("dpiw0", dpiClr[index].rgba());
-            if (index >= 2 || !index) lightIndicator("dpiw1", dpiClr[index].rgba());
-            if (index >= 3 || !index) lightIndicator("dpiw2", dpiClr[index].rgba());
         }
     }
-
     // KB indicators
     // Disable the M indicators for the K70MK2, the STRAFE_MK2, and the K70_TKL.
     // FIXME: Only enable them for devices that need them instead
@@ -614,7 +631,7 @@ void KbPerf::setBattery(uint battery, BatteryStatus charging)
     batteryCharging = charging;
     // Darkstar battery lights (battery is a percentage)
     if(battery <= 100){
-        batteryBand = DarkstarBatteryLights::nextBand(battery, batteryBand);
+        batteryBand = DarkstarLights::nextBand(battery, batteryBand);
         // Count the first reading as activity, so the lights show before the mouse is used
         if(!lastDarkstarActivity.isValid())
             lastDarkstarActivity.start();

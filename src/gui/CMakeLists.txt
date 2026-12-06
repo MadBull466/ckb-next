@@ -141,10 +141,10 @@ if (MACOS OR LINUX)
               daemonwarndialog.cpp
               extrasettingswidget.cpp
               fwupgradedialog.cpp
+              gesturewidget.cpp
               gradientbutton.cpp
               gradientdialog.cpp
               gradientdialogwidget.cpp
-              gesturewidget.cpp
               idletimer.cpp
               kbanim.cpp
               kbanimwidget.cpp
@@ -198,8 +198,10 @@ if (MACOS OR LINUX)
               colorbutton.h
               colormap.h
               daemonwarndialog.h
+              darkstarlights.h
               extrasettingswidget.h
               fwupgradedialog.h
+              gesturewidget.h
               gradientbutton.h
               gradientdialog.h
               gradientdialogwidget.h
@@ -209,8 +211,6 @@ if (MACOS OR LINUX)
               kbbind.h
               kbbindwidget.h
               kbfirmware.h
-              gesturewidget.h
-              darkstarbatterylights.h
               kb.h
               kblight.h
               kblightwidget.h

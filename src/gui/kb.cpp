@@ -575,6 +575,11 @@ void Kb::run(){
 
 void Kb::readNotify(const QString& line){
     QStringList components = line.trimmed().split(" ");
+    // Darkstar movement or scrolling, sent by the daemon at most once a second (one word)
+    if(components[0] == "activity" && _model == KeyMap::DARKSTAR){
+        emit darkstarActivity();
+        return;
+    }
     if(components.count() < 2)
         return;
     if(components[0] == "key"){
@@ -592,9 +597,6 @@ void Kb::readNotify(const QString& line){
         deviceIdleTimer.start();
         if(_model == KeyMap::DARKSTAR)
             emit darkstarActivity();
-    } else if(components[0] == "activity" && _model == KeyMap::DARKSTAR){
-        // Movement or scrolling, sent by the daemon at most once a second
-        emit darkstarActivity();
     } else if(components[0] == "gesture" && _model == KeyMap::DARKSTAR && components.size() == 5){
         bool idOk, fieldOk, valueOk;
         const uint id = components[1].toUInt(&idOk);

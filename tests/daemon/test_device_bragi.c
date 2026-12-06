@@ -1,7 +1,7 @@
 // Unit tests for the Corsair Darkstar tilt gesture code in device_bragi.c:
 //   - cmd_gesture_bragi(): the "gesture" command (parsing, validation, replies, errors)
-//   - log_darkstar_gestures() and setactive_bragi(): activation reads the settings and
-//     never writes them, so gestures the user disabled stay disabled.
+//   - setactive_bragi(): activation neither reads nor writes the gesture settings, so
+//     gestures the user disabled stay disabled.
 //
 // Where the expected values come from (no value is copied from the code's own output):
 //   - property ids 0xB7-0xBE and their meaning: Windows USB captures (0xB7, 0xBA) and the
@@ -509,37 +509,8 @@ static void test_usb_io_runs_outside_the_input_lock(void){
 }
 
 // ---------------------------------------------------------------------------
-// Activation: read and log only, never write gesture settings
+// Activation: never reads or writes gesture settings
 // ---------------------------------------------------------------------------
-
-static void test_log_reads_all_eight_properties_and_writes_none(void){
-    reset_fakes();
-    usbdevice* kb = make_device(1, P_DARKSTAR, NULL);
-    io_count = 0;
-    log_darkstar_gestures(kb);
-    CHECK_INT(count_io('g'), 8);
-    CHECK_INT(count_io('s'), 0);
-    for(int dir = 0; dir < 4; dir++){
-        int angle_read = 0, enable_read = 0;
-        for(int i = 0; i < io_count; i++){
-            angle_read  |= io_log[i].prop == angle_props[dir];
-            enable_read |= io_log[i].prop == enable_props[dir];
-        }
-        CHECK(angle_read);
-        CHECK(enable_read);
-    }
-}
-
-static void test_log_survives_read_failures(void){
-    reset_fakes();
-    usbdevice* kb = make_device(1, P_DARKSTAR, NULL);
-    for(int p = 0xB7; p <= 0xBE; p++)
-        fake_get_error[p] = -1;
-    io_count = 0;
-    log_darkstar_gestures(kb);
-    CHECK_INT(count_io('g'), 8);
-    CHECK_INT(count_io('s'), 0);
-}
 
 static void test_software_mode_keeps_disabled_gestures_disabled(void){
     reset_fakes();
@@ -554,23 +525,21 @@ static void test_software_mode_keeps_disabled_gestures_disabled(void){
     CHECK_INT(fake_prop[0xBC], 0);
     CHECK_INT(fake_prop[0xBE], 0);
     CHECK_INT(fake_prop[0xBB], 1);
-    // Only the mode switch is written; the eight settings are read
+    // Only the mode switch is written, and nothing is read
     CHECK_INT(count_io('s'), 1);
     CHECK_INT(io_log[0].prop, BRAGI_MODE);
     CHECK_INT(io_log[0].value, BRAGI_MODE_SOFTWARE);
-    CHECK_INT(count_io('g'), 8);
+    CHECK_INT(count_io('g'), 0);
 }
 
-static void test_software_mode_on_child_reads_child(void){
+static void test_software_mode_on_child_does_not_touch_gestures(void){
     reset_fakes();
     usbdevice* dongle = make_device(1, P_DARKSTAR_W, NULL);
     usbdevice* child = make_device(2, P_DARKSTAR, dongle);
     io_count = 0;
     CHECK_INT(setactive_bragi(child, BRAGI_MODE_SOFTWARE), 0);
     CHECK(!wrote_gesture_property());
-    CHECK_INT(count_io('g'), 8);
-    for(int i = 0; i < io_count; i++)
-        CHECK(io_log[i].kb == child);
+    CHECK_INT(count_io('g'), 0);
 }
 
 static void test_receiver_activation_does_not_touch_gestures(void){
@@ -597,15 +566,6 @@ static void test_hardware_mode_and_other_devices_do_not_touch_gestures(void){
     CHECK(!wrote_gesture_property());
 }
 
-static void test_failed_mode_switch_skips_gesture_reads(void){
-    reset_fakes();
-    usbdevice* kb = make_device(1, P_DARKSTAR, NULL);
-    fake_set_error[BRAGI_MODE] = -1;
-    io_count = 0;
-    CHECK_INT(setactive_bragi(kb, BRAGI_MODE_SOFTWARE), 1);
-    CHECK_INT(count_io('g'), 0);
-}
-
 int main(void){
     test_after_each = check_fakes_after_test;
     RUN_TEST(test_read_maps_each_field_to_its_property);
@@ -629,12 +589,9 @@ int main(void){
     RUN_TEST(test_malformed_requests_are_ignored);
     RUN_TEST(test_invalid_notify_node_is_ignored);
     RUN_TEST(test_usb_io_runs_outside_the_input_lock);
-    RUN_TEST(test_log_reads_all_eight_properties_and_writes_none);
-    RUN_TEST(test_log_survives_read_failures);
     RUN_TEST(test_software_mode_keeps_disabled_gestures_disabled);
-    RUN_TEST(test_software_mode_on_child_reads_child);
+    RUN_TEST(test_software_mode_on_child_does_not_touch_gestures);
     RUN_TEST(test_receiver_activation_does_not_touch_gestures);
     RUN_TEST(test_hardware_mode_and_other_devices_do_not_touch_gestures);
-    RUN_TEST(test_failed_mode_switch_skips_gesture_reads);
     return TEST_SUMMARY();
 }

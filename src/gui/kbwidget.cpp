@@ -77,14 +77,13 @@ KbWidget::KbWidget(QWidget *parent, Kb *_device, XWindowDetector* windowDetector
 
     if(device->model() == KeyMap::DARKSTAR){
         ui->mPerfWidget->setDarkStar();
-        // Battery lights: only on the mouse, not on the Slipstream receiver
-        if(!device->features.contains("dongle"))
+        // The Slipstream receiver also reports the darkstar model; the light timeouts and
+        // gestures are set on its paired mouse, which appears as a separate device.
+        if(!device->features.contains("dongle")){
             ui->lightWidget->setDarkStar();
-        // The Slipstream receiver also reports the darkstar model; gestures are configured
-        // on its paired mouse, which appears as a separate device.
-        if(!device->features.contains("dongle"))
             ui->tabWidget->insertTab(ui->tabWidget->indexOf(ui->devTab),
                                      new GestureWidget(device, ui->tabWidget), tr("Gestures"));
+        }
     }
 
     // If the device is supports it, show the battery

@@ -12,7 +12,9 @@ void BatteryStatusTrayIcon::setBattery(uint battery, BatteryStatus charging){
     QIcon icon = QIcon(QString(":/img/ckb-next_battery_%1.png").arg(iconName));
     setIcon(icon, QString("ckb-next_battery_%1").arg(iconName));
 
+    const QString tooltip = QString("%1:").arg(name);
     const QString batlevelstr = batTrayLevel.arg(chglvlstr, QString::number(battery));
+    const QString subtooltip = QString("%1, %2").arg(batlevelstr, chgstatstr);
     if(percentOnHover){
         // Hovering shows the percentage first; the device name and status follow
         const QString title = percentText(battery);
@@ -22,8 +24,6 @@ void BatteryStatusTrayIcon::setBattery(uint battery, BatteryStatus charging){
         setTitle(title);
 #endif
     } else {
-        const QString tooltip = QString("%1:").arg(name);
-        const QString subtooltip = QString("%1, %2").arg(batlevelstr, chgstatstr);
         setToolTip(icon, tooltip, subtooltip);
     }
 

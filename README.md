@@ -11,6 +11,7 @@
 > - A **Gestures** tab to set each tilt's activation angle (10–80°) and turn each tilt on or off
 > - Battery level on the three DPI lights: 3 green at 66 % or more, 2 blue from 33 % to 65 %, 1 red below 33 % (with a 2 % margin at each step, so the lights do not flicker between levels). Switched on or off on the **Lighting** tab, with its own timeout or **Never**. When it is off, those lights are coloured like any other zone
 > - A separate timeout for the mouse's other lights ("Turn the main lights off after", **Never** by default)
+> - With "Use DPI indicator" ticked on the **Performance** tab, changing the DPI shows the new DPI stage on the three DPI lights in turquoise for 3 seconds: bottom light, bottom two, all three, top two, top light for stages 1–5
 > - Hovering over the Darkstar's battery tray icon shows the percentage ("Battery 72%")
 >
 > See [Darkstar tilt gesture setup and validation](src/daemon/darkstar-gestures.md) for details, and [tests/README.md](tests/README.md) for the unit tests.

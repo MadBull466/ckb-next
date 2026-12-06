@@ -54,10 +54,10 @@ A variant whose compiler or multilib support is missing is reported as SKIPPED.
 
 | Program | Code under test | What it checks |
 |---|---|---|
-| `test_device_bragi` | `src/daemon/device_bragi.c` | `gesture` command (parsing, validation, replies, read / write failures, receiver vs. mouse, locking); activation reads the gesture settings and never writes them |
+| `test_device_bragi` | `src/daemon/device_bragi.c` | `gesture` command (parsing, validation, replies, read / write failures, receiver vs. mouse, locking); activation neither reads nor writes the gesture settings |
 | `test_command` | `src/daemon/command.c` | `gesture` words reach the handler with their `@N` node; neighbouring commands keep their handlers; `gesture` still answered for a device that needs a firmware update |
 | `test_keymap_darkstar` | `src/daemon/keymap.c`, `keymap_patch.c` | tilt reports become one press and release of the right tilt key, wired and via the receiver; non-gesture reports, other mice and hardware mode; Darkstar button report; key names; the once-a-second `activity` line for the battery lights |
-| `test_darkstar_gui` | `src/gui/keymap.cpp`, `keyaction.cpp`, `macrotablemodel.cpp`, `darkstarbatterylights.h` | Tilt controls in the binding map; default actions; macro "Add" key capture, and pausing the desktop's global shortcuts while the key editor has focus (through a fake); battery light bands and colours; main-lights timeout default and which lights it leaves to the battery |
+| `test_darkstar_gui` | `src/gui/keymap.cpp`, `keyaction.cpp`, `macrotablemodel.cpp`, `darkstarlights.h` | Tilt controls in the binding map; default actions; macro "Add" key capture, and pausing the desktop's global shortcuts while the key editor has focus (through a fake); battery light bands and colours; main-lights timeout default and which lights it leaves to the battery |
 | `test_gesturewidget` | `src/gui/gesturewidget.cpp` | Gestures tab: reads, display, writes, failures, stale replies, refresh |
 
 ## Conventions
@@ -118,10 +118,18 @@ These need the running application and are covered only by the manual checks in
 * `RebindWidget`: the order fix in `setSelection` and the macro key editor set-up;
 * `GestureWidget`'s 25 s reply timeout;
 * the Darkstar DPI and lighting screens (`MPerfWidget::setDarkStar`, `KbPerf` DPI lights);
+* the Darkstar-only key labels on the Binding tab (`KeyWidget`: ▲/▼ on the profile buttons,
+  ◀/▶ on the wheel tilt buttons; other mice keep upstream's labels);
 * the battery lights in the running GUI: `KbPerf::applyIndicators` (battery lights only on the
-  Darkstar, off with the switch, the DPI indicator kept off those lights while they show),
-  `Kb::readNotify` forwarding `activity`, the Lighting tab's switch and timeout box and their
-  saving per mode (the timeout rule itself is tested: `DarkstarBatteryLights::isIdle`);
+  Darkstar, off with the switch),
+  `Kb::readNotify` forwarding `activity` (a one-word line, so it is handled before the
+  two-word check; missing that once meant movement never woke the lights, found on the
+  mouse), the Lighting tab's switch and timeout box and their
+  saving per mode (the timeout rule itself is tested: `DarkstarLights::isIdle`);
+* the Darkstar DPI change display in the running GUI: `KbPerf::applyIndicators` noticing the
+  stage change and showing it for 3 seconds over the battery lights, only with "Use DPI
+  indicator" ticked (`DPI_SHOW_MS`, `DPI_COLOR`
+  and `dpiLights` are tested);
 * the Darkstar main-lights timeout in the running GUI: `KbPerf::applyIndicators` turning the
   other LEDs off after it, the Lighting tab's "Turn the main lights off after" box and its
   saving per mode (`isIdle` and `isBatteryLight` are tested);
