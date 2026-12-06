@@ -22,6 +22,18 @@ static void corsair_mousecopy(unsigned char* kbinput, const unsigned char* urbin
 static void corsair_extended_mousecopy(unsigned char* kbinput, const unsigned char* urbinput);
 static void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsigned char* urbinput);
 
+// Darkstar tilt gesture report, wired (0x00) or wireless (0x01):
+// 0x00 = Forward, 0x01 = Backward, 0x02 = Left, 0x03 = Right.
+static inline int is_darkstar_gesture_report(const usbdevice* kb, const unsigned char* buffer, int urblen){
+    return IS_DARKSTAR(kb) &&
+           urblen == 64 &&
+           (buffer[0] == 0x00 || buffer[0] == 0x01) &&
+           buffer[1] == 0x09 &&
+           buffer[2] == 0x00 &&
+           buffer[3] == 0x01 &&
+           buffer[4] <= 0x03;
+}
+
 const key keymap[N_KEYS_EXTENDED] = {
     // Keyboard keys
     { "esc",        0x00, KEY_ESC },
@@ -846,18 +858,7 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
                         if(buffer[1] == BRAGI_INPUT_HID && urblen == 64) {
                             corsair_bragi_mousecopy(targetkb, &targetkb->input, buffer);
 
-                        } else if (
-                            IS_DARKSTAR(targetkb) &&
-                            urblen == 64 &&
-                            (buffer[0] == 0x00 || buffer[0] == 0x01) &&
-                            buffer[1] == 0x09 &&
-                            buffer[2] == 0x00 &&
-                            buffer[3] == 0x01 &&
-                            buffer[4] <= 0x03
-                        ) {
-                            // Darkstar gesture report, wired or wireless:
-                            // 0x00 = Forward, 0x01 = Backward,
-                            // 0x02 = Left,    0x03 = Right.
+                        } else if (is_darkstar_gesture_report(targetkb, buffer, urblen)) {
                             static const int gesture_keys[4] = {
                                 MOUSE_BUTTON_FIRST + 18, // Forward: 243
                                 MOUSE_BUTTON_FIRST + 21, // Backward: 246
@@ -905,7 +906,11 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
                     } else {
                         // Because they couldn't leave the descriptor alone, there's now a shorter one
                         // FIXME: Should this be targetkb?
-                        if(USES_BRAGI_SHORT_REPORT(targetkb))
+                        if(is_darkstar_gesture_report(targetkb, buffer, urblen)) {
+                            // A tilt report is not a HID mouse report. Read as one, its first byte
+                            // would release held buttons (wired) or press the left button (wireless).
+                            // Bindings only apply in software mode, so ignore it here.
+                        } else if(USES_BRAGI_SHORT_REPORT(targetkb))
                             hid_bragi_short_mouse_translate(&targetkb->input, urblen, buffer);
                         else
                             hid_mouse_translate(&targetkb->input, urblen, buffer);
