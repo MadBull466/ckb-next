@@ -8,9 +8,10 @@
 // - Battery lights: the battery level on the three DPI lights (dpiw0, dpiw1, dpiw2),
 //   3 green (high), 2 blue (medium) or 1 red (low), with their own timeout (30 s by default)
 //   and their own in-use limit (never by default).
-// - In-use limit: counted from the first mouse activity after a pause of WAKE_PAUSE_MS. Once
-//   it is reached the lights stay off while the mouse is in use; after the next pause,
-//   moving the mouse turns them back on and starts the count again.
+// - In-use limit: counted from the first mouse activity after a rest of at least the
+//   cool-down (each light group has its own, 3 s by default). Once the limit is reached the
+//   lights stay off while the mouse is in use; after a rest that long, moving the mouse
+//   turns them back on and starts the count again.
 // - Battery reads: ckb-next stops reading the battery after BATTERY_READ_IDLE_S without
 //   mouse activity, so the mouse can sleep, and reads it again with the next activity.
 // - DPI change: the DPI lights show the new DPI stage in turquoise for 3 seconds, then go back.
@@ -31,8 +32,10 @@ const int DEFAULT_LIGHTS_ON_LIMIT_S = 0;
 const int DEFAULT_BATTERY_ON_LIMIT_S = 0;
 // Seconds without mouse activity before ckb-next stops reading the battery
 const int BATTERY_READ_IDLE_S = 10 * 60;
-// A gap this long between activity reports (sent at most once a second) ends a period of use
-const qint64 WAKE_PAUSE_MS = 3000;
+// Cool-downs are in seconds without mouse activity that end a period of use. Activity is
+// reported at most once a second, so a shorter rest could not be told apart from use.
+const int MIN_COOLDOWN_S = 2;
+const int DEFAULT_COOLDOWN_S = 3;
 
 // A DPI change shows the new DPI stage on the three DPI lights for this long, in this colour
 const int DPI_SHOW_MS = 3000;
@@ -63,9 +66,9 @@ inline bool isTimeUp(const QElapsedTimer& timer, int limitS){
 }
 
 // True when mouse activity starts a new period of use: the first activity, or the first
-// after a pause
-inline bool startsUse(bool hadActivity, qint64 msSinceActivity){
-    return !hadActivity || msSinceActivity >= WAKE_PAUSE_MS;
+// after a rest of at least the cool-down
+inline bool startsUse(bool hadActivity, qint64 msSinceActivity, int cooldownS){
+    return !hadActivity || msSinceActivity >= qint64(qMax(cooldownS, MIN_COOLDOWN_S)) * 1000;
 }
 
 enum Band { UNKNOWN, LOW, MEDIUM, HIGH };

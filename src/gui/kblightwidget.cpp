@@ -7,9 +7,12 @@
 #include "kbmode.h"
 #include "kbperf.h"
 #include "darkstarlights.h"
+#include "flowlayout.h"
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QListWidget>
+#include <QStackedWidget>
 #include <QSignalBlocker>
 #include <QSpinBox>
 
@@ -234,7 +237,9 @@ void KbLightWidget::setDarkStar(){
     batteryBox->setToolTip(tr("3 green: 66 % or more, 2 blue: 33 % to 65 %, 1 red: below 33 %."));
 
     const QString onLimitTip = tr("Seconds of mouse activity before the lights turn off, even while the mouse is still in use. "
-                                  "They come back on when the mouse is moved after a pause of a few seconds. 0 = never.");
+                                  "They come back on when the mouse is moved after resting for the cool-down. 0 = never.");
+    const QString cooldownTip = tr("Seconds the mouse must rest before the lights turn back on after being active for the "
+                                   "time set before. Moving it sooner keeps them off.");
     batteryTimeoutBox = newSecondsBox(tr("Seconds without mouse activity before the battery lights turn off. 0 = never."),
                                       &KbPerf::batteryTimeout);
     batteryOnLimitBox = newSecondsBox(onLimitTip, &KbPerf::batteryOnLimit);
@@ -242,27 +247,76 @@ void KbLightWidget::setDarkStar(){
     lightsTimeoutBox = newSecondsBox(tr("Seconds without mouse activity before the mouse's lights turn off. 0 = never."),
                                      &KbPerf::lightsTimeout);
     lightsOnLimitBox = newSecondsBox(onLimitTip, &KbPerf::lightsOnLimit);
+    batteryCooldownBox = newSecondsBox(cooldownTip, &KbPerf::batteryCooldown, DarkstarLights::MIN_COOLDOWN_S);
+    lightsCooldownBox = newSecondsBox(cooldownTip, &KbPerf::lightsCooldown, DarkstarLights::MIN_COOLDOWN_S);
 
-    ui->verticalLayout->addLayout(newSettingsRow(tr("Turn the main lights off after being inactive for:"), lightsTimeoutBox,
-                                                 tr("Turn the main lights off after being active for:"), lightsOnLimitBox));
+    ui->verticalLayout->addLayout(newSettingsRow({
+        {tr("Turn the main lights off after being inactive for:"), lightsTimeoutBox},
+        {tr("Turn the main lights off after being active for:"), lightsOnLimitBox},
+        {tr("Cool-down before the main lights turn back on:"), lightsCooldownBox}}));
     ui->verticalLayout->addWidget(batteryBox);
-    ui->verticalLayout->addLayout(newSettingsRow(tr("Turn the battery lights off after being inactive for:"), batteryTimeoutBox,
-                                                 tr("Turn the battery lights off after being active for:"), batteryOnLimitBox));
+    ui->verticalLayout->addLayout(newSettingsRow({
+        {tr("Turn the battery lights off after being inactive for:"), batteryTimeoutBox},
+        {tr("Turn the battery lights off after being active for:"), batteryOnLimitBox},
+        {tr("Cool-down before the battery lights turn back on:"), batteryCooldownBox}}));
+
+    // The mouse picture keeps this size (width from the Darkstar map's aspect ratio) and the
+    // animations section its minimum height, so neither moves when the window is made taller:
+    // the spare height goes below the settings. A long animation list scrolls instead.
+    const int PICTURE_HEIGHT = 260;
+    const KeyMap darkstarMap(KeyMap::DARKSTAR, KeyMap::US);
+    keyWidget->setMinimumSize(PICTURE_HEIGHT * darkstarMap.width() / darkstarMap.height(), PICTURE_HEIGHT);
+    for(int i = 0; i < ui->verticalLayout->count(); i++){
+        if(KeyWidgetLayout* pictureLayout = dynamic_cast<KeyWidgetLayout*>(ui->verticalLayout->itemAt(i)->layout()))
+            ui->verticalLayout->setStretchFactor(pictureLayout, 0);
+    }
+    ui->verticalLayout->setStretchFactor(ui->animWidget, 0);
+    ui->verticalLayout->addStretch(1);
+    // The "Animations" heading without its forced height, so the animations sit a little higher
+    ui->label_2->setMinimumHeight(0);
+    // The animations section is 5 lines tall: the list shows 5 animations and scrolls past
+    // that. Only while an animation is selected does it grow, if that animation's settings
+    // need more room.
+    QListWidget* list = ui->animWidget->findChild<QListWidget*>("animList");
+    QStackedWidget* pages = ui->animWidget->findChild<QStackedWidget*>("selectionStack");
+    if(list && pages){
+        const int VISIBLE_ANIMATIONS = 5;
+        int rowHeight;
+        {
+            // Measure a row with a placeholder item, unseen by the animation widget
+            const QSignalBlocker blockList(list), blockModel(list->model());
+            list->addItem(QStringLiteral("X"));
+            rowHeight = list->sizeHintForRow(0);
+            delete list->takeItem(0);
+        }
+        const int listHeight = VISIBLE_ANIMATIONS * rowHeight + 2 * list->frameWidth();
+        list->setFixedHeight(listHeight);
+        list->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        ui->animWidget->layout()->setAlignment(list, Qt::AlignTop);
+        const auto fitSection = [this, pages, listHeight](){
+            const QWidget* page = pages->currentWidget();
+            ui->animWidget->setFixedHeight(qMax(listHeight, page ? page->minimumSizeHint().height() : 0));
+        };
+        connect(pages, &QStackedWidget::currentChanged, this, fitSection);
+        fitSection();
+    }
 
     connect(batteryBox, &QCheckBox::clicked, this, [this](bool checked){
         if(KbPerf* perf = currentPerf())
             perf->batteryIndicator(checked);
         batteryTimeoutBox->setEnabled(checked);
         batteryOnLimitBox->setEnabled(checked);
+        batteryCooldownBox->setEnabled(checked);
     });
     updateDarkstarControls();
 }
 
-QSpinBox* KbLightWidget::newSecondsBox(const QString& toolTip, void (KbPerf::*setter)(int)){
+QSpinBox* KbLightWidget::newSecondsBox(const QString& toolTip, void (KbPerf::*setter)(int), int minimum){
     QSpinBox* box = new QSpinBox(this);
-    box->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
+    box->setRange(minimum, DarkstarLights::MAX_TIMEOUT_S);
     box->setSuffix(tr(" s"));
-    box->setSpecialValueText(tr("Never"));
+    if(minimum == 0)
+        box->setSpecialValueText(tr("Never"));
     box->setToolTip(toolTip);
     connect(box, QOverload<int>::of(&QSpinBox::valueChanged), this, [this, setter](int seconds){
         if(KbPerf* perf = currentPerf())
@@ -271,22 +325,39 @@ QSpinBox* KbLightWidget::newSecondsBox(const QString& toolTip, void (KbPerf::*se
     return box;
 }
 
-QHBoxLayout* KbLightWidget::newSettingsRow(const QString& firstLabel, QSpinBox* firstBox,
-                                           const QString& secondLabel, QSpinBox* secondBox){
-    // Gap between the two settings on a row, so they read as separate settings
+QLayout* KbLightWidget::newSettingsRow(const QList<QPair<QString, QSpinBox*>>& settings){
+    // Gap between the settings on a row, so they read as separate settings. A setting that
+    // does not fit in the window moves onto the next line, keeping its label and box together.
     const int SETTING_GAP = 32;
-    QHBoxLayout* row = new QHBoxLayout();
-    QLabel* label = new QLabel(firstLabel, this);
-    label->setBuddy(firstBox);
-    row->addWidget(label);
-    row->addWidget(firstBox);
-    row->addSpacing(SETTING_GAP);
-    label = new QLabel(secondLabel, this);
-    label->setBuddy(secondBox);
-    row->addWidget(label);
-    row->addWidget(secondBox);
-    row->addStretch();
+    FlowLayout* row = new FlowLayout(SETTING_GAP, 6);
+    for(const auto& setting : settings){
+        QWidget* item = new QWidget(this);
+        QHBoxLayout* itemLayout = new QHBoxLayout(item);
+        itemLayout->setContentsMargins(0, 0, 0, 0);
+        QLabel* label = new QLabel(setting.first, item);
+        label->setBuddy(setting.second);
+        itemLayout->addWidget(label);
+        itemLayout->addWidget(setting.second);
+        row->addWidget(item);
+    }
+    darkstarRows.append(row);
     return row;
+}
+
+void KbLightWidget::resizeEvent(QResizeEvent* event){
+    QWidget::resizeEvent(event);
+    if(darkstarRows.isEmpty())
+        return;
+    // The settings rows need more height when they wrap onto more lines. Raise the minimum
+    // height to match, so the window cannot be made so short that the rows below push over
+    // the colour, animation and brightness controls under the picture.
+    const QMargins margins = layout()->contentsMargins();
+    const int rowWidth = width() - margins.left() - margins.right();
+    int minHeight = layout()->minimumSize().height();
+    for(QLayout* row : darkstarRows)
+        minHeight += row->heightForWidth(rowWidth) - row->minimumSize().height();
+    if(minHeight != minimumHeight())
+        setMinimumHeight(minHeight);
 }
 
 KbPerf* KbLightWidget::currentPerf() const {
@@ -301,6 +372,7 @@ void KbLightWidget::updateDarkstarControls(){
     KbPerf* perf = currentPerf();
     const QSignalBlocker blockBox(batteryBox), blockTimeout(batteryTimeoutBox), blockLights(lightsTimeoutBox);
     const QSignalBlocker blockBatteryOn(batteryOnLimitBox), blockLightsOn(lightsOnLimitBox);
+    const QSignalBlocker blockBatteryCooldown(batteryCooldownBox), blockLightsCooldown(lightsCooldownBox);
     batteryBox->setEnabled(perf);
     batteryBox->setChecked(perf && perf->batteryIndicator());
     batteryTimeoutBox->setValue(perf ? perf->batteryTimeout() : DarkstarLights::DEFAULT_BATTERY_TIMEOUT_S);
@@ -311,6 +383,10 @@ void KbLightWidget::updateDarkstarControls(){
     batteryOnLimitBox->setEnabled(perf && perf->batteryIndicator());
     lightsOnLimitBox->setEnabled(perf);
     lightsOnLimitBox->setValue(perf ? perf->lightsOnLimit() : DarkstarLights::DEFAULT_LIGHTS_ON_LIMIT_S);
+    batteryCooldownBox->setValue(perf ? perf->batteryCooldown() : DarkstarLights::DEFAULT_COOLDOWN_S);
+    batteryCooldownBox->setEnabled(perf && perf->batteryIndicator());
+    lightsCooldownBox->setEnabled(perf);
+    lightsCooldownBox->setValue(perf ? perf->lightsCooldown() : DarkstarLights::DEFAULT_COOLDOWN_S);
 }
 
 void KbLightWidget::startAnimationPreview(){

@@ -11,7 +11,7 @@
 > - A **Gestures** tab to set each tilt's activation angle (10–80°) and turn each tilt on or off
 > - Battery level on the three DPI lights: 3 green at 66 % or more, 2 blue from 33 % to 65 %, 1 red below 33 % (with a 2 % margin at each step, so the lights do not flicker between levels). Switched on or off on the **Lighting** tab, with its own timeout or **Never**. When it is off, those lights are coloured like any other zone
 > - A separate timeout for the mouse's other lights ("Turn the main lights off after being inactive for", **Never** by default)
-> - "Turn the main lights off after being active for" and "Turn the battery lights off after being active for": the lights turn off after the mouse has been in use that long, even while it is still in use (**Never** by default). After a pause of a few seconds, moving the mouse turns them back on
+> - "Turn the main lights off after being active for" and "Turn the battery lights off after being active for": the lights turn off after the mouse has been in use that long, even while it is still in use (**Never** by default). After the mouse rests for the cool-down set next to them (3 s by default), moving it turns them back on
 > - With "Use DPI indicator" ticked on the **Performance** tab, changing the DPI shows the new DPI stage on the three DPI lights in turquoise for 3 seconds: bottom light, bottom two, all three, top two, top light for stages 1–5
 > - Hovering over the Darkstar's battery tray icon shows the percentage ("Battery 72%")
 >

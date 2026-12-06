@@ -140,6 +140,7 @@ if (MACOS OR LINUX)
               colormap.cpp
               daemonwarndialog.cpp
               extrasettingswidget.cpp
+              flowlayout.cpp
               fwupgradedialog.cpp
               gesturewidget.cpp
               gradientbutton.cpp
@@ -200,6 +201,7 @@ if (MACOS OR LINUX)
               daemonwarndialog.h
               darkstarlights.h
               extrasettingswidget.h
+              flowlayout.h
               fwupgradedialog.h
               gesturewidget.h
               gradientbutton.h
