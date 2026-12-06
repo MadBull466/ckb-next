@@ -54,7 +54,7 @@ A variant whose compiler or multilib support is missing is reported as SKIPPED.
 
 | Program | Code under test | What it checks |
 |---|---|---|
-| `test_device_bragi` | `src/daemon/device_bragi.c` | `gesture` command (parsing, validation, replies, read / write failures, receiver vs. mouse, locking); activation neither reads nor writes the gesture settings |
+| `test_device_bragi` | `src/daemon/device_bragi.c` | `gesture` command (parsing, validation, replies, read / write failures, receiver vs. mouse, locking); activation neither reads nor writes the gesture settings; the poll pauses for a wireless Darkstar idle 10 minutes, never for a wired one or other devices |
 | `test_command` | `src/daemon/command.c` | `gesture` words reach the handler with their `@N` node; neighbouring commands keep their handlers; `gesture` still answered for a device that needs a firmware update |
 | `test_keymap_darkstar` | `src/daemon/keymap.c`, `keymap_patch.c` | tilt reports become one press and release of the right tilt key, wired and via the receiver; non-gesture reports, other mice and hardware mode; Darkstar button report; key names; the once-a-second `activity` line for the battery lights |
 | `test_darkstar_gui` | `src/gui/keymap.cpp`, `keyaction.cpp`, `macrotablemodel.cpp`, `darkstarlights.h` | Tilt controls in the binding map; default actions; macro "Add" key capture, and pausing the desktop's global shortcuts while the key editor has focus (through a fake); battery light bands and colours; main-lights timeout default and which lights it leaves to the battery |
@@ -136,6 +136,8 @@ These need the running application and are covered only by the manual checks in
 * the Darkstar in-use limits in the running GUI: `KbPerf::darkstarActivity` starting a period
   of use after a pause, `KbPerf::applyIndicators` turning the main or battery lights off after
   it, the two "after being active for" boxes and their saving per mode (`startsUse` and `isOnTooLong` are tested);
+* the poll thread skipping the real USB poll while the wireless Darkstar is idle, and the input
+  thread recording the time of each Darkstar input (`darkstar_poll_paused` is tested);
 * the Darkstar battery reads in the running GUI: `Kb::updateBattery` pausing after 10 minutes
   without activity and the next activity reading again (`BATTERY_READ_IDLE_S` is tested);
 * the real D-Bus call that pauses KDE's global shortcuts (`blockKdeGlobalShortcuts` in

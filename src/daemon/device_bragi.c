@@ -15,11 +15,34 @@
 // CUE polls devices every 52 seconds
 const struct timespec bragi_poll_delay = { .tv_sec = 50 };
 
+// Wireless Darkstar: no polls after this long without input, so the mouse can sleep
+#define DARKSTAR_POLL_IDLE_MS (10 * 60 * 1000)
+
+static int64_t bragi_monotonic_ms(void){
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+// True when a wireless Darkstar has had no input for DARKSTAR_POLL_IDLE_MS, counting from
+// started_ms (when polling began) if it has had none since then
+static bool darkstar_poll_paused(const usbdevice* kb, int64_t now_ms, int64_t started_ms){
+    if(!IS_DARKSTAR(kb) || !kb->parent)
+        return false;
+    int64_t last = darkstar_last_input_ms(kb);
+    if(last < started_ms)
+        last = started_ms;
+    return now_ms - last >= DARKSTAR_POLL_IDLE_MS;
+}
+
 void* bragi_poll_thread(void* ctx){
     uchar poll_pkt[BRAGI_JUMBO_SIZE] = {0x08, 0x12};
     usbdevice* kb = ctx;
+    const int64_t started_ms = bragi_monotonic_ms();
     int ret;
     while(!(ret = clock_nanosleep(CLOCK_MONOTONIC, 0, &bragi_poll_delay, NULL))){
+        if(darkstar_poll_paused(kb, bragi_monotonic_ms(), started_ms))
+            continue;
         queued_mutex_lock(dmutex(kb));
         if(kb->active){
             uchar poll_response[BRAGI_JUMBO_SIZE] = {0};

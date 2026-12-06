@@ -102,6 +102,13 @@ static void record_io(char op, usbdevice* kb, uchar prop, int value){
     io_count++;
 }
 
+// Last Darkstar input, as keymap.c would report it
+static int64_t fake_last_input_ms;
+int64_t darkstar_last_input_ms(const usbdevice* kb){
+    (void)kb;
+    return fake_last_input_ms;
+}
+
 int64_t bragi_get_property(usbdevice* kb, const uchar prop){
     if(!is_gesture_property(prop))
         FAKE_VIOLATION("unexpected get of Bragi property 0x%02x", prop);
@@ -566,6 +573,37 @@ static void test_hardware_mode_and_other_devices_do_not_touch_gestures(void){
     CHECK(!wrote_gesture_property());
 }
 
+static void test_idle_wireless_darkstar_is_not_polled(void){
+    usbdevice receiver = {0}, mouse = {0};
+    mouse.vendor = V_CORSAIR;
+    mouse.product = P_DARKSTAR_W;
+    mouse.parent = &receiver;
+    const int64_t start = 1000000;
+    // No input yet: counted from when polling began
+    fake_last_input_ms = 0;
+    CHECK(!darkstar_poll_paused(&mouse, start + DARKSTAR_POLL_IDLE_MS - 1, start));
+    CHECK(darkstar_poll_paused(&mouse, start + DARKSTAR_POLL_IDLE_MS, start));
+    // Input resumes polling; 10 minutes after the last input it pauses again
+    fake_last_input_ms = start + 5 * 60 * 1000;
+    CHECK(!darkstar_poll_paused(&mouse, start + DARKSTAR_POLL_IDLE_MS, start));
+    CHECK(!darkstar_poll_paused(&mouse, fake_last_input_ms + DARKSTAR_POLL_IDLE_MS - 1, start));
+    CHECK(darkstar_poll_paused(&mouse, fake_last_input_ms + DARKSTAR_POLL_IDLE_MS, start));
+    CHECK(DARKSTAR_POLL_IDLE_MS == 10 * 60 * 1000);
+}
+
+static void test_wired_darkstar_and_other_devices_are_always_polled(void){
+    usbdevice receiver = {0}, wired = {0}, other = {0};
+    wired.vendor = V_CORSAIR;
+    wired.product = P_DARKSTAR;
+    other.vendor = V_CORSAIR;
+    other.product = P_GENERIC_BRAGI_DONGLE;
+    other.parent = &receiver;
+    fake_last_input_ms = 0;
+    const int64_t late = (int64_t)365 * 24 * 60 * 60 * 1000;
+    CHECK(!darkstar_poll_paused(&wired, late, 0));
+    CHECK(!darkstar_poll_paused(&other, late, 0));
+}
+
 int main(void){
     test_after_each = check_fakes_after_test;
     RUN_TEST(test_read_maps_each_field_to_its_property);
@@ -593,5 +631,7 @@ int main(void){
     RUN_TEST(test_software_mode_on_child_does_not_touch_gestures);
     RUN_TEST(test_receiver_activation_does_not_touch_gestures);
     RUN_TEST(test_hardware_mode_and_other_devices_do_not_touch_gestures);
+    RUN_TEST(test_idle_wireless_darkstar_is_not_polled);
+    RUN_TEST(test_wired_darkstar_and_other_devices_are_always_polled);
     return TEST_SUMMARY();
 }

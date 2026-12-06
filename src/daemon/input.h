@@ -51,6 +51,10 @@ int os_setupindicators(usbdevice* kb);
 // OS Specific function to either send a report to the input subsystem, or sync the previously sent events
 void os_inputsync(usbdevice* kb, int s_kb, int m);
 
+// Darkstar: time of its last input (movement, scrolling, a button or a tilt), in ms on the
+// monotonic clock; 0 = none yet. In keymap.c.
+int64_t darkstar_last_input_ms(const usbdevice* kb);
+
 ///
 /// \brief struct parameter contains the values for a fresh started macro_play thread.
 /// \a parameter_t is the typedef for it.

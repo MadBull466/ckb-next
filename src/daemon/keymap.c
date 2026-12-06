@@ -25,6 +25,13 @@ static void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsign
 
 // Last "activity" notification per device (Darkstar only)
 static struct timespec darkstar_activity_sent[DEV_MAX];
+// Last input per device (Darkstar only), in ms on the monotonic clock. Written by the input
+// thread, read by the bragi poll thread.
+static _Atomic int64_t darkstar_input_ms[DEV_MAX];
+
+int64_t darkstar_last_input_ms(const usbdevice* kb){
+    return darkstar_input_ms[INDEX_OF(kb, keyboard)];
+}
 
 // Tells clients that the Darkstar is in use (movement or scrolling), at most once a second.
 // The GUI uses it for the light timeouts. Called with imutex held.
@@ -1015,6 +1022,11 @@ void process_input_urb(void* context, unsigned char* buffer, int urblen, ushort 
             }
         }
         ///
+        if(IS_DARKSTAR(targetkb)){
+            struct timespec now;
+            clock_gettime(CLOCK_MONOTONIC, &now);
+            darkstar_input_ms[INDEX_OF(targetkb, keyboard)] = (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+        }
         // Movement and scrolling are cleared by inputupdate(), so check them first
         if(IS_DARKSTAR(targetkb) && targetkb->active &&
                 (targetkb->input.rel_x || targetkb->input.rel_y || targetkb->input.whl_rel_x || targetkb->input.whl_rel_y))
