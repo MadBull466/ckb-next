@@ -2,6 +2,8 @@
 //   - KeyMap: the Darkstar binding map, including the four tilt controls
 //   - KeyAction::defaultAction(): tilt controls start unbound
 //   - MacroKeyDelegate: the macro "Add" editor fills in keys that type no text (Ctrl, F5...)
+//   - DarkstarBatteryLights: battery band and colours of the Darkstar's battery lights, and
+//     which lights the main-lights timeout leaves to them
 //
 // Where the expected values come from:
 //   - evdev key codes: linux/input-event-codes.h; X11 and Wayland report the XKB keycode,
@@ -11,6 +13,10 @@
 //     design of this change (no specification exists); placement is checked as properties
 //     (inside the map, no overlap, outside the mouse image), not as copied coordinates;
 //   - the overlay start x = 30: KeyWidget's position for the Darkstar image (keywidget.cpp);
+//   - battery lights: the owner's darkstar-battery.py, which they replace (bands at 66 % and
+//     33 %, 2 % hysteresis, 3 green / 2 blue / 1 red, all off when idle), and the owner's
+//     request for a timeout the user sets, including never (0); documented in
+//     src/daemon/darkstar-gestures.md;
 //   - other default actions: upstream ckb-next behaviour, except the Darkstar's profile up
 //     button switching to the next mode (a design decision of this fork, like profdn's
 //     existing "previous mode" default).
@@ -19,6 +25,7 @@
 #include <QLineEdit>
 #include <QTableView>
 
+#include "darkstarbatterylights.h"
 #include "keyaction.h"
 #include "keymap.h"
 #include "macrotablemodel.h"
@@ -82,6 +89,21 @@ PressResult pressKey(quint32 evdevCode, int qtKey, const QString& keyText = QStr
     return r;
 }
 
+// Records the delegate's requests to pause or resume the desktop's global shortcuts
+// instead of sending them to the desktop
+QList<bool> shortcutCalls;
+void recordShortcutCall(bool block){ shortcutCalls.append(block); }
+struct RecordShortcutCalls {
+    RecordShortcutCalls(){ shortcutCalls.clear(); MacroKeyDelegate::blockGlobalShortcuts = recordShortcutCall; }
+    ~RecordShortcutCalls(){ MacroKeyDelegate::blockGlobalShortcuts = previous; }
+    void (*previous)(bool) = MacroKeyDelegate::blockGlobalShortcuts;
+};
+
+void sendFocus(QLineEdit* editor, QEvent::Type type){
+    QFocusEvent event(type, Qt::OtherFocusReason);
+    QCoreApplication::sendEvent(editor, &event);
+}
+
 } // namespace
 
 class TestDarkstarGui : public QObject {
@@ -99,6 +121,16 @@ private slots:
     void tiltControlsStartUnbound();
     void otherDefaultActionsAreUnchanged();
 
+    // DarkstarBatteryLights
+    void firstReadingPicksTheBandByThreshold();
+    void bandsChangeOnlyPastTheHysteresis();
+    void colorsShowThreeTwoOrOneLights();
+    void idleOrUnknownTurnsAllLightsOff();
+    void timeoutTurnsTheLightsOffAfterTheSetTime();
+    void timeoutZeroNeverTurnsTheLightsOff();
+    void mainLightsTimeoutIsNeverByDefault();
+    void onlyTheThreeDpiLightsAreBatteryLights();
+
     // MacroKeyDelegate
     void capturesKeysThatTypeNoText_data();
     void capturesKeysThatTypeNoText();
@@ -109,6 +141,11 @@ private slots:
     void ignoresKeyReleaseAndMissingScanCodes();
     void addButtonFlowCreatesPressAndRelease();
     void typedNamesStillWork();
+    void focusPausesGlobalShortcutsUntilFocusLeaves();
+    void hidingTheEditorResumesGlobalShortcuts();
+    void capturingPrintScreenResumesGlobalShortcuts();
+    void destroyingThePausedDelegateResumesGlobalShortcuts();
+    void unpausedDelegateSendsNothing();
 };
 
 // --- KeyMap ---------------------------------------------------------------
@@ -195,6 +232,97 @@ void TestDarkstarGui::otherDefaultActionsAreUnchanged(){
     // The Ironclaw RGB Wireless also has a profup button; it keeps the upstream default
     QCOMPARE(KeyAction::defaultAction("profup", KeyMap::IRONCLAW_W), QString("profup"));
     QCOMPARE(KeyAction::defaultAction("profdn", KeyMap::IRONCLAW_W), QString("$mode:-4"));
+}
+
+// --- DarkstarBatteryLights ------------------------------------------------
+
+using namespace DarkstarBatteryLights;
+
+void TestDarkstarGui::firstReadingPicksTheBandByThreshold(){
+    QCOMPARE(nextBand(100, UNKNOWN), HIGH);
+    QCOMPARE(nextBand(66, UNKNOWN), HIGH);
+    QCOMPARE(nextBand(65, UNKNOWN), MEDIUM);
+    QCOMPARE(nextBand(33, UNKNOWN), MEDIUM);
+    QCOMPARE(nextBand(32, UNKNOWN), LOW);
+    QCOMPARE(nextBand(0, UNKNOWN), LOW);
+}
+
+void TestDarkstarGui::bandsChangeOnlyPastTheHysteresis(){
+    // High drops to medium at 64 % and to low at 31 %
+    QCOMPARE(nextBand(65, HIGH), HIGH);
+    QCOMPARE(nextBand(64, HIGH), MEDIUM);
+    QCOMPARE(nextBand(31, HIGH), LOW);
+    // Medium rises at 68 % and drops at 31 %
+    QCOMPARE(nextBand(67, MEDIUM), MEDIUM);
+    QCOMPARE(nextBand(68, MEDIUM), HIGH);
+    QCOMPARE(nextBand(32, MEDIUM), MEDIUM);
+    QCOMPARE(nextBand(31, MEDIUM), LOW);
+    // Low rises to medium at 35 % and to high at 68 %
+    QCOMPARE(nextBand(34, LOW), LOW);
+    QCOMPARE(nextBand(35, LOW), MEDIUM);
+    QCOMPARE(nextBand(68, LOW), HIGH);
+}
+
+void TestDarkstarGui::colorsShowThreeTwoOrOneLights(){
+    const QRgb off = qRgb(0, 0, 0), green = qRgb(0, 255, 0), blue = qRgb(0, 0, 255), red = qRgb(255, 0, 0);
+    QRgb c[3];
+    colors(HIGH, false, c);
+    QCOMPARE(c[0], green); QCOMPARE(c[1], green); QCOMPARE(c[2], green);
+    colors(MEDIUM, false, c);
+    QCOMPARE(c[0], blue); QCOMPARE(c[1], blue); QCOMPARE(c[2], off);
+    colors(LOW, false, c);
+    QCOMPARE(c[0], red); QCOMPARE(c[1], off); QCOMPARE(c[2], off);
+    // Fully opaque, so the lighting underneath never shows through
+    for(QRgb color : c)
+        QCOMPARE(qAlpha(color), 255);
+}
+
+void TestDarkstarGui::timeoutTurnsTheLightsOffAfterTheSetTime(){
+    QCOMPARE(DEFAULT_TIMEOUT_S, 30);
+    QVERIFY(!isIdle(29999, 30));
+    QVERIFY(isIdle(30000, 30));
+    QVERIFY(!isIdle(999, 1));
+    QVERIFY(isIdle(1000, 1));
+    QVERIFY(isIdle(qint64(MAX_TIMEOUT_S) * 1000, MAX_TIMEOUT_S));
+    QCOMPARE(MAX_TIMEOUT_S, 24 * 60 * 60);
+}
+
+void TestDarkstarGui::timeoutZeroNeverTurnsTheLightsOff(){
+    QVERIFY(!isIdle(0, 0));
+    QVERIFY(!isIdle(qint64(365) * 24 * 60 * 60 * 1000, 0));
+}
+
+void TestDarkstarGui::idleOrUnknownTurnsAllLightsOff(){
+    const QRgb off = qRgb(0, 0, 0);
+    for(Band band : {HIGH, MEDIUM, LOW}){
+        QRgb c[3];
+        colors(band, true, c);
+        QCOMPARE(c[0], off); QCOMPARE(c[1], off); QCOMPARE(c[2], off);
+    }
+    QRgb c[3];
+    colors(UNKNOWN, false, c);
+    QCOMPARE(c[0], off); QCOMPARE(c[1], off); QCOMPARE(c[2], off);
+}
+
+void TestDarkstarGui::mainLightsTimeoutIsNeverByDefault(){
+    // Existing profiles keep their lights on until the user sets a main-lights timeout
+    QCOMPARE(DEFAULT_LIGHTS_TIMEOUT_S, 0);
+    QVERIFY(!isIdle(qint64(MAX_TIMEOUT_S) * 1000, DEFAULT_LIGHTS_TIMEOUT_S));
+}
+
+void TestDarkstarGui::onlyTheThreeDpiLightsAreBatteryLights(){
+    // While the battery lights show, the main-lights timeout leaves exactly these alone
+    KeyMap map(KeyMap::DARKSTAR, KeyMap::US);
+    QStringList battery;
+    for(const Key& key : map)
+        if(key.hasLed && isBatteryLight(key.name))
+            battery << key.name;
+    battery.sort();
+    QCOMPARE(battery, QStringList({"dpiw0", "dpiw1", "dpiw2"}));
+    QVERIFY(!isBatteryLight("dpiw3"));
+    QVERIFY(!isBatteryLight("dpi"));
+    QVERIFY(!isBatteryLight("wheel"));
+    QVERIFY(!isBatteryLight(""));
 }
 
 // --- MacroKeyDelegate -----------------------------------------------------
@@ -324,6 +452,81 @@ void TestDarkstarGui::typedNamesStillWork(){
     QCoreApplication::processEvents();
     QCOMPARE(model.length(), 2);
     QCOMPARE(model.at(1).key, QString("rshift"));
+}
+
+void TestDarkstarGui::focusPausesGlobalShortcutsUntilFocusLeaves(){
+    RecordShortcutCalls record;
+    const QList<bool>& calls = shortcutCalls;
+    MacroKeyDelegate delegate;
+    QLineEdit editor;
+    editor.installEventFilter(&delegate);
+    sendFocus(&editor, QEvent::FocusIn);
+    QCOMPARE(calls, QList<bool>({true}));
+    // Focus again while paused: no second request
+    sendFocus(&editor, QEvent::FocusIn);
+    QCOMPARE(calls, QList<bool>({true}));
+    sendFocus(&editor, QEvent::FocusOut);
+    QCOMPARE(calls, QList<bool>({true, false}));
+    sendFocus(&editor, QEvent::FocusOut);
+    QCOMPARE(calls, QList<bool>({true, false}));
+}
+
+void TestDarkstarGui::hidingTheEditorResumesGlobalShortcuts(){
+    RecordShortcutCalls record;
+    const QList<bool>& calls = shortcutCalls;
+    MacroKeyDelegate delegate;
+    QLineEdit editor;
+    editor.installEventFilter(&delegate);
+    sendFocus(&editor, QEvent::FocusIn);
+    QHideEvent hide;
+    QCoreApplication::sendEvent(&editor, &hide);
+    QCOMPARE(calls, QList<bool>({true, false}));
+}
+
+void TestDarkstarGui::capturingPrintScreenResumesGlobalShortcuts(){
+    RecordShortcutCalls record;
+    const QList<bool>& calls = shortcutCalls;
+    MacroKeyDelegate delegate;
+    QSignalSpy commits(&delegate, &QAbstractItemDelegate::commitData);
+    QLineEdit editor;
+    editor.installEventFilter(&delegate);
+    sendFocus(&editor, QEvent::FocusIn);
+    // Print Screen: evdev KEY_SYSRQ (99)
+    QKeyEvent press(QEvent::KeyPress, Qt::Key_Print, Qt::NoModifier, 99 + 8, 0, 0);
+    QCoreApplication::sendEvent(&editor, &press);
+    QCOMPARE(editor.text(), QString("prtscn"));
+    QCOMPARE(commits.count(), 1);
+    // Resumed as soon as the key is captured, before the editor closes
+    QCOMPARE(calls, QList<bool>({true, false}));
+}
+
+void TestDarkstarGui::destroyingThePausedDelegateResumesGlobalShortcuts(){
+    RecordShortcutCalls record;
+    const QList<bool>& calls = shortcutCalls;
+    {
+        MacroKeyDelegate delegate;
+        QLineEdit editor;
+        editor.installEventFilter(&delegate);
+        sendFocus(&editor, QEvent::FocusIn);
+        editor.removeEventFilter(&delegate);
+    }
+    QCOMPARE(calls, QList<bool>({true, false}));
+}
+
+void TestDarkstarGui::unpausedDelegateSendsNothing(){
+    RecordShortcutCalls record;
+    const QList<bool>& calls = shortcutCalls;
+    {
+        MacroKeyDelegate delegate;
+        QLineEdit editor;
+        editor.installEventFilter(&delegate);
+        // A key or focus loss without focus first changes nothing on the desktop
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, 30 + 8, 0, 0, "a");
+        QCoreApplication::sendEvent(&editor, &press);
+        sendFocus(&editor, QEvent::FocusOut);
+        editor.removeEventFilter(&delegate);
+    }
+    QVERIFY(calls.isEmpty());
 }
 
 QTEST_MAIN(TestDarkstarGui)

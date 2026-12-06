@@ -28,6 +28,18 @@ The Slipstream receiver also reports the `darkstar` model. The **Gestures** tab 
 
 All eight property assignments are verified on a Corsair Darkstar. Windows USB captures first showed writes to forward angle `0xB7` in degrees and to right angle `0xBA`. Hardware testing then confirmed the backward and left angle properties, and that clearing an enable property stops that gesture. All values persist across reconnects, daemon restarts and full power cycles over both wired USB and Slipstream. The manual checks below remain useful for re-testing after changes.
 
+## Battery lights
+
+The Darkstar's three DPI lights (`dpiw0`-`dpiw2`) can show the battery level: 3 green above 66 %, 2 blue above 33 %, 1 red below (2 % hysteresis: high drops at 64 %, medium rises at 68 % and drops at 31 %, low rises at 35 %). They turn off after a timeout without mouse activity (movement, scrolling or a button) and on again with the next activity. This replaces the separate `darkstar-battery.py` script.
+
+* **Switch:** "Show battery level on DPI lights" on the Darkstar's **Lighting** tab, saved per mode, on by default. Only the Darkstar has it (not the Slipstream receiver); no other device's lights change.
+* **Timeout:** "Turn the battery lights off after" below the switch: 1 second to 24 hours, or **Never** (0) to keep them on. Default 30 seconds, saved per mode.
+* **While on**, nothing else changes these three lights: the battery colours are fully opaque, the indicator opacity does not apply and the DPI indicator does not use them. ckb-next's own "Turn lights off when idle" still works as before for every device.
+* **While off**, the three lights are ordinary lighting zones you colour on the Lighting tab. If "Use DPI indicator" is ticked, they show the DPI level instead; untick it for manual colours.
+* **Main lights timeout:** "Turn the main lights off after" on the same tab turns every other LED of the Darkstar off after its own time without mouse activity, over any lighting, animation or indicator, and on again with the next activity. 1 second to 24 hours, or **Never** (0, the default), saved per mode. It is separate from the battery timeout: while the battery lights show, the three DPI lights follow the battery timeout only; while the switch is off, they count as main lights. ckb-next's "Turn lights off when idle" is unchanged.
+* **Tray icon:** hovering over the Darkstar's battery icon shows the percentage ("Battery 72%") with the device name and charging status below it, instead of the application name. Other devices' battery icons are unchanged.
+* **Activity:** buttons arrive as key events. For movement and scrolling the daemon writes `activity` to the Darkstar's notify nodes, at most once a second and only in software mode.
+
 ## Manual checks
 
 1. Connect over wired USB. Open **Gestures** and compare all eight values with the mouse's known settings. Adjust every angle and toggle every enable state one at a time. Refresh and confirm only the selected property changed and the physical gesture responds accordingly.

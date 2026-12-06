@@ -147,6 +147,8 @@ Kb::Kb(QObject *parent, const QString& path) :
 
     if(features.contains("battery")){
         batteryIcon = new BatteryStatusTrayIcon(usbModel, this);
+        if(_model == KeyMap::DARKSTAR)
+            batteryIcon->showPercentOnHover(true);
         updateBattery();
         batteryTimer = new QTimer(this);
         connect(batteryTimer, &QTimer::timeout, this, &Kb::updateBattery);
@@ -362,8 +364,13 @@ void Kb::load(){
         QSettings demoSettings(demoProfile, QSettings::IniFormat, this);
         CkbDemoSettings cSettings(demoSettings);
         KbProfile* demo = new KbProfile(this, map, cSettings, "{BA7FC152-2D51-4C26-A7A6-A036CC93D924}");
+        // Start on a blank "Default" profile; the demo is listed below it for the user to pick.
+        // The selected profile is saved, so picking the demo keeps it on the next start.
+        KbProfile* defaultProfile = newProfileWithBlankMode();
+        defaultProfile->name(tr("Default"));
+        _profiles.append(defaultProfile);
         _profiles.append(demo);
-        setCurrentProfile(demo);
+        setCurrentProfile(defaultProfile);
     }
 
     emit infoUpdated();
@@ -583,6 +590,11 @@ void Kb::readNotify(const QString& line){
             mode->bind()->keyEvent(keyName, keyPressed);
         }
         deviceIdleTimer.start();
+        if(_model == KeyMap::DARKSTAR)
+            emit darkstarActivity();
+    } else if(components[0] == "activity" && _model == KeyMap::DARKSTAR){
+        // Movement or scrolling, sent by the daemon at most once a second
+        emit darkstarActivity();
     } else if(components[0] == "gesture" && _model == KeyMap::DARKSTAR && components.size() == 5){
         bool idOk, fieldOk, valueOk;
         const uint id = components[1].toUInt(&idOk);
@@ -601,6 +613,7 @@ void Kb::readNotify(const QString& line){
             return;
         batteryLevel = newBatteryLevel;
         batteryStatus = static_cast<BatteryStatus>(newBatteryStatus);
+        batteryReceived = true;
         emit batteryChanged(batteryLevel, batteryStatus);
         emit batteryChangedLed(batteryLevel, batteryStatus);
     } else if(components[0] == "i"){
@@ -892,6 +905,12 @@ void Kb::setCurrentMode(KbMode* mode){
 
     if(features.contains("battery") && this->currentPerf())
         connect(this, &Kb::batteryChangedLed, this->currentPerf(), &KbPerf::setBattery);
+    if(_model == KeyMap::DARKSTAR && this->currentPerf()){
+        connect(this, &Kb::darkstarActivity, this->currentPerf(), &KbPerf::darkstarActivity, Qt::UniqueConnection);
+        // The battery level is only sent when it changes: give the new mode the current one
+        if(batteryReceived)
+            this->currentPerf()->setBattery(batteryLevel, batteryStatus);
+    }
     emit modeChanged();
     mode->light()->forceFrameUpdate();
 }

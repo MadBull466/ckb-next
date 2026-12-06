@@ -3,6 +3,8 @@
 //     tiltforward/tiltback/tiltleft/tiltright virtual keys, wired and over Slipstream
 //   - corsair_bragi_mousecopy(): Darkstar button mapping, which must not touch the tilt keys
 //   - patchkeys(): the Darkstar key names
+//   - notify_darkstar_activity(): an "activity" line on movement or scrolling, at most once
+//     a second, Darkstar in software mode only (drives the GUI's battery lights)
 //
 // Where the expected values come from:
 //   - the gesture report (64 bytes, 00/01 09 00 01 <direction 0-3>) and the direction
@@ -11,7 +13,10 @@
 //   - the tilt key slots 243-246 and names: the daemon's own key table (keymap_patch.c),
 //     which is the interface the GUI binds to;
 //   - the button names behind each report bit and the missing wheel byte: only the code and
-//     its comments. Those tests are characterization tests (tests/README.md, needs review).
+//     its comments. Those tests are characterization tests (tests/README.md, needs review);
+//   - the "activity" line, its once-a-second limit and what counts as activity (movement,
+//     scrolling): the battery lights section of src/daemon/darkstar-gestures.md, which follows
+//     the owner's darkstar-battery.py (activity = relative motion, scrolling, buttons).
 //
 // keymap.c is compiled into this file unchanged; keymap_patch.c is linked alongside.
 // Its dependencies (locks, notification handling, OS input) are replaced by the fakes below.
@@ -19,6 +24,8 @@
 #include "keymap.c"
 #include "keymap_patch.h"
 #include "test_common.h"
+
+#include <stdarg.h>
 
 // ---------------------------------------------------------------------------
 // Fakes
@@ -38,6 +45,11 @@
 //
 // Bragi notifications (bragi_process_notification)
 //   Strict:      only the test that sends a notification report may reach it.
+//
+// Notify output (nprintf)
+//   Models:      records the node and text of every line.
+//   Source:      notify.c (node -1 = every open node).
+//   Strict:      a node other than -1 or 0..OUTFIFO_MAX-1 fails the test.
 //
 // The receiver/child and interrupt mutexes are real pthread objects (no fake).
 // ---------------------------------------------------------------------------
@@ -67,6 +79,21 @@ static int update_count;
 static int notification_count;
 static int notification_allowed;
 static int imutex_depth[DEV_MAX];
+static int notify_count;
+static int notify_node;
+static char notify_text[64];
+
+void nprintf(usbdevice* kb, int nodenumber, usbmode* mode, const char* format, ...){
+    (void)kb; (void)mode;
+    if(nodenumber < -1 || nodenumber >= OUTFIFO_MAX)
+        FAKE_VIOLATION("nprintf to invalid notify node %d", nodenumber);
+    va_list args;
+    va_start(args, format);
+    vsnprintf(notify_text, sizeof(notify_text), format, args);
+    va_end(args);
+    notify_node = nodenumber;
+    notify_count++;
+}
 
 void inputupdate(usbdevice* kb){
     if(!imutex_depth[INDEX_OF(kb, keyboard)])
@@ -119,6 +146,10 @@ static void reset(void){
     notification_count = 0;
     notification_allowed = 0;
     memset(imutex_depth, 0, sizeof(imutex_depth));
+    memset(darkstar_activity_sent, 0, sizeof(darkstar_activity_sent));
+    notify_count = 0;
+    notify_node = -2;
+    notify_text[0] = 0;
     for(int i = 0; i < DEV_MAX; i++){
         pthread_mutex_init(&childrenmutex[i], NULL);
         pthread_mutex_init(&interruptmutex[i], NULL);
@@ -312,6 +343,78 @@ static void test_hw_mode_ordinary_mouse_report_is_still_read(void){
 }
 
 // ---------------------------------------------------------------------------
+// Activity notifications (battery lights)
+// ---------------------------------------------------------------------------
+
+// A Darkstar software-mode movement report (not a button or gesture report): bytes 4-7
+// relative x / y, byte 8 the wheel (the Darkstar is in SW_PKT_HAS_NO_WHEEL)
+static void send_motion(usbdevice* kb, int dx, int dy, int wheel){
+    uchar buf[16] = {0x00, 0x00};
+    buf[4] = (uchar)(dx & 0xff); buf[5] = (uchar)((dx >> 8) & 0xff);
+    buf[6] = (uchar)(dy & 0xff); buf[7] = (uchar)((dy >> 8) & 0xff);
+    buf[8] = (uchar)wheel;
+    process_input_urb(kb, buf, sizeof(buf), 0x81);
+}
+
+static void test_movement_on_an_active_darkstar_notifies_activity(void){
+    reset();
+    usbdevice* kb = make_mouse(1, P_DARKSTAR);
+    send_motion(kb, 5, 0, 0);
+    CHECK_INT(notify_count, 1);
+    CHECK_INT(notify_node, -1);
+    CHECK_STR(notify_text, "activity\n");
+}
+
+static void test_scrolling_notifies_activity(void){
+    reset();
+    usbdevice* kb = make_mouse(1, P_DARKSTAR);
+    send_motion(kb, 0, 0, 1);
+    CHECK_INT(notify_count, 1);
+}
+
+static void test_activity_is_sent_at_most_once_a_second(void){
+    reset();
+    usbdevice* kb = make_mouse(1, P_DARKSTAR);
+    for(int i = 0; i < 20; i++)
+        send_motion(kb, 1, -1, 0);
+    CHECK_INT(notify_count, 1);
+}
+
+static void test_activity_limit_is_per_device(void){
+    reset();
+    usbdevice* first = make_mouse(1, P_DARKSTAR);
+    usbdevice* second = make_mouse(2, P_DARKSTAR);
+    send_motion(first, 3, 0, 0);
+    send_motion(second, 3, 0, 0);
+    CHECK_INT(notify_count, 2);
+}
+
+static void test_reports_without_movement_send_no_activity(void){
+    reset();
+    usbdevice* kb = make_mouse(1, P_DARKSTAR);
+    send_motion(kb, 0, 0, 0);
+    send_gesture(kb, 0x00, 0x00, 0x01, 0x00, 64);
+    CHECK_INT(notify_count, 0);
+}
+
+static void test_other_mice_send_no_activity(void){
+    reset();
+    usbdevice* kb = make_mouse(1, P_KATAR_PRO);
+    send_motion(kb, 5, 5, 0);
+    CHECK_INT(notify_count, 0);
+}
+
+static void test_hardware_mode_sends_no_activity(void){
+    reset();
+    usbdevice* kb = make_mouse(1, P_DARKSTAR);
+    kb->active = 0;
+    uchar buf[9] = {0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00};
+    process_input_urb(kb, buf, sizeof(buf), 0x81);
+    CHECK_INT(kb->input.rel_x, 5);
+    CHECK_INT(notify_count, 0);
+}
+
+// ---------------------------------------------------------------------------
 // Button mapping
 // ---------------------------------------------------------------------------
 
@@ -441,6 +544,13 @@ int main(void){
     RUN_TEST(test_hw_mode_wired_tilt_report_changes_no_buttons_or_movement);
     RUN_TEST(test_hw_mode_wireless_tilt_report_does_not_click);
     RUN_TEST(test_hw_mode_ordinary_mouse_report_is_still_read);
+    RUN_TEST(test_movement_on_an_active_darkstar_notifies_activity);
+    RUN_TEST(test_scrolling_notifies_activity);
+    RUN_TEST(test_activity_is_sent_at_most_once_a_second);
+    RUN_TEST(test_activity_limit_is_per_device);
+    RUN_TEST(test_reports_without_movement_send_no_activity);
+    RUN_TEST(test_other_mice_send_no_activity);
+    RUN_TEST(test_hardware_mode_sends_no_activity);
     RUN_CHARACTERIZATION(characterization_each_button_bit_presses_its_named_key);
     RUN_TEST(test_button_reports_leave_tilt_keys_alone);
     RUN_CHARACTERIZATION(characterization_darkstar_report_has_no_wheel_byte);

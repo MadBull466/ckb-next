@@ -49,6 +49,7 @@ VARIANTS = {
 # Functions reported by the cov variant (start of gcov's demangled function name)
 COVERED_FUNCTIONS = [
     "cmd_gesture_bragi", "log_darkstar_gestures", "setactive_bragi", "readcmd",
+    "notify_darkstar_activity",
     "process_input_urb", "corsair_bragi_mousecopy", "patchkeys",
     "macroKeyFromEvdev", "MacroKeyDelegate::eventFilter",
     "KeyAction::defaultAction", "GestureWidget::",
