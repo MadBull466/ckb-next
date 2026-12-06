@@ -2,9 +2,10 @@
 //   - process_input_urb(): tilt gesture reports become a press and release of the
 //     tiltforward/tiltback/tiltleft/tiltright virtual keys, wired and over Slipstream
 //   - corsair_bragi_mousecopy(): Darkstar button mapping, which must not touch the tilt keys
-//   - patchkeys(): the Darkstar key names
+//   - patchkeys(): the Darkstar key names, and the 13th mouse light zone, which is an empty
+//     slot in the shared key table until the Darkstar patch names it
 //   - notify_darkstar_activity(): an "activity" line on movement or scrolling, at most once
-//     a second, Darkstar in software mode only (drives the GUI's battery lights)
+//     a second, Darkstar in software mode only (drives the GUI's light timeouts)
 //
 // Where the expected values come from:
 //   - the gesture report (64 bytes, 00/01 09 00 01 <direction 0-3>) and the direction
@@ -531,6 +532,28 @@ static void test_other_mice_have_no_tilt_keys(void){
         CHECK(!kb->keymap[j].name || strncmp(kb->keymap[j].name, "tilt", 4));
 }
 
+// The 13th mouse light zone (LED_MOUSE + 12) only exists on the Darkstar. In the shared key
+// table it must be an empty slot like the others (no name, no light, no key), not a
+// zero-filled entry pointing at light 0; the Darkstar patch then names it dpiw2.
+static void test_extra_mouse_zone_is_an_empty_slot_until_patched(void){
+    reset();
+    const int slot = LED_MOUSE + 12;
+    CHECK(slot == N_KEYS_EXTENDED - 1);
+    CHECK(keymap[slot].name == NULL);
+    CHECK_INT(keymap[slot].led, -1);
+    CHECK_INT(keymap[slot].scan, KEY_NONE);
+
+    usbdevice* m55 = make_mouse(1, P_M55_RGB_PRO);
+    patchkeys(m55);
+    CHECK(m55->keymap[slot].name == NULL);
+    CHECK_INT(m55->keymap[slot].led, -1);
+
+    usbdevice* darkstar = make_mouse(2, P_DARKSTAR);
+    patchkeys(darkstar);
+    CHECK(darkstar->keymap[slot].name && !strcmp(darkstar->keymap[slot].name, "dpiw2"));
+    CHECK_INT(darkstar->keymap[slot].led, LED_MOUSE + 12);
+}
+
 int main(void){
     test_after_each = check_fakes_after_test;
     RUN_TEST(test_slot_numbers_match_the_daemon_keymap);
@@ -556,5 +579,6 @@ int main(void){
     RUN_CHARACTERIZATION(characterization_darkstar_report_has_no_wheel_byte);
     RUN_TEST(test_patch_names_the_tilt_keys);
     RUN_TEST(test_other_mice_have_no_tilt_keys);
+    RUN_TEST(test_extra_mouse_zone_is_an_empty_slot_until_patched);
     return TEST_SUMMARY();
 }

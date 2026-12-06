@@ -557,6 +557,7 @@ void MacroTableModel::removeEmptyRowAtEnd(){
     emit endRemoveRows();
 }
 
+#ifdef Q_OS_LINUX
 // Evdev key codes (linux/input-event-codes.h) of keys that type no text, mapped to macro key names.
 // Esc is left out so it still cancels editing.
 static QString macroKeyFromEvdev(quint32 code){
@@ -607,6 +608,7 @@ static QString macroKeyFromEvdev(quint32 code){
     default:  return QString();
     }
 }
+#endif
 
 MacroKeyDelegate::~MacroKeyDelegate(){
     setShortcutsBlocked(false);

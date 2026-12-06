@@ -1,0 +1,90 @@
+#ifndef DARKSTARLIGHTS_H
+#define DARKSTARLIGHTS_H
+
+// Corsair Darkstar light rules, used by KbPerf::applyIndicators() and the Lighting tab.
+// - Main lights (every LED, and the DPI lights when they do not show the battery): off after
+//   a timeout without mouse activity, never by default.
+// - Battery lights: the battery level on the three DPI lights (dpiw0, dpiw1, dpiw2),
+//   3 green (high), 2 blue (medium) or 1 red (low), with their own timeout (30 s by default).
+// - DPI change: the DPI lights show the new DPI stage in turquoise for 3 seconds, then go back.
+
+#include <QColor>
+#include <QString>
+#include <QtGlobal>
+
+namespace DarkstarLights {
+
+// Timeouts are in seconds without mouse activity; 0 = never
+const int MAX_TIMEOUT_S = 24 * 60 * 60;
+const int DEFAULT_LIGHTS_TIMEOUT_S = 0;
+const int DEFAULT_BATTERY_TIMEOUT_S = 30;
+
+// A DPI change shows the new DPI stage on the three DPI lights for this long, in this colour
+const int DPI_SHOW_MS = 3000;
+const QRgb DPI_COLOR = qRgb(64, 224, 208);   // turquoise
+
+// DPI lights lit for a DPI stage, as bits: 1 = dpiw0 (bottom), 2 = dpiw1, 4 = dpiw2 (top).
+// Stages 1-5 go bottom light, bottom two, all three, top two, top light; the sniper
+// stage (0) and a DPI not in the list light all three.
+inline int dpiLights(int stage){
+    switch(stage){
+    case 1: return 1;
+    case 2: return 1 | 2;
+    case 4: return 2 | 4;
+    case 5: return 4;
+    default: return 1 | 2 | 4;
+    }
+}
+
+// True when the lights should be off: a timeout is set and the mouse has been idle that long
+inline bool isIdle(qint64 idleMs, int timeoutS){
+    return timeoutS > 0 && idleMs >= qint64(timeoutS) * 1000;
+}
+
+enum Band { UNKNOWN, LOW, MEDIUM, HIGH };
+
+// True for the three lights that show the battery level
+inline bool isBatteryLight(const QString& name){
+    return name == QLatin1String("dpiw0") || name == QLatin1String("dpiw1") || name == QLatin1String("dpiw2");
+}
+
+// Band for a battery percentage, with 2 % hysteresis around 33 % and 66 % so the lights
+// do not flicker between two bands
+inline Band nextBand(uint percent, Band previous){
+    switch(previous){
+    case HIGH:
+        return percent <= 31 ? LOW : percent <= 64 ? MEDIUM : HIGH;
+    case MEDIUM:
+        return percent >= 68 ? HIGH : percent <= 31 ? LOW : MEDIUM;
+    case LOW:
+        return percent >= 68 ? HIGH : percent >= 35 ? MEDIUM : LOW;
+    case UNKNOWN:
+    default:
+        return percent >= 66 ? HIGH : percent >= 33 ? MEDIUM : LOW;
+    }
+}
+
+// Colours of dpiw0..dpiw2 (fully opaque; black is off)
+inline void colors(Band band, bool idle, QRgb out[3]){
+    const QRgb off = qRgb(0, 0, 0);
+    out[0] = out[1] = out[2] = off;
+    if(idle)
+        return;
+    switch(band){
+    case HIGH:
+        out[0] = out[1] = out[2] = qRgb(0, 255, 0);
+        break;
+    case MEDIUM:
+        out[0] = out[1] = qRgb(0, 0, 255);
+        break;
+    case LOW:
+        out[0] = qRgb(255, 0, 0);
+        break;
+    case UNKNOWN:
+        break;
+    }
+}
+
+}
+
+#endif // DARKSTARLIGHTS_H

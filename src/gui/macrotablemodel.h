@@ -92,11 +92,10 @@ class MacroKeyDelegate : public QStyledItemDelegate{
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
     ~MacroKeyDelegate() override;
-protected:
-    bool eventFilter(QObject* object, QEvent* event) override;
-public:
     // Pauses (true) or resumes (false) the desktop's global shortcuts (replaced by tests)
     static void (*blockGlobalShortcuts)(bool block);
+protected:
+    bool eventFilter(QObject* object, QEvent* event) override;
 private:
     void setShortcutsBlocked(bool block);
     bool shortcutsBlocked = false;

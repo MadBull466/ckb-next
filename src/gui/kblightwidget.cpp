@@ -6,7 +6,7 @@
 #include "keywidgetlayout.h"
 #include "kbmode.h"
 #include "kbperf.h"
-#include "darkstarbatterylights.h"
+#include "darkstarlights.h"
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -66,7 +66,7 @@ void KbLightWidget::setLight(KbLight* newLight){
     ui->animWidget->setLight(newLight);
     if(ui->showAnimBox->isChecked())
         on_showAnimBox_clicked(true);
-    updateBatteryControls();
+    updateDarkstarControls();
 }
 
 void KbLightWidget::setMonochrome(){
@@ -229,13 +229,13 @@ void KbLightWidget::setDarkStar(){
     if(batteryBox)
         return;
     // Battery level on the three DPI lights. When it is off, those lights are coloured here
-    // like any other zone (or show the DPI level, if the DPI indicator is on).
+    // like any other zone.
     batteryBox = new QCheckBox(tr("Show battery level on DPI lights"), this);
-    batteryBox->setToolTip(tr("3 green: above 66 %, 2 blue: above 33 %, 1 red: below."));
+    batteryBox->setToolTip(tr("3 green: 66 % or more, 2 blue: 33 % to 65 %, 1 red: below 33 %."));
 
     QLabel* timeoutLabel = new QLabel(tr("Turn the battery lights off after:"), this);
     batteryTimeoutBox = new QSpinBox(this);
-    batteryTimeoutBox->setRange(0, DarkstarBatteryLights::MAX_TIMEOUT_S);
+    batteryTimeoutBox->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
     batteryTimeoutBox->setSuffix(tr(" s"));
     batteryTimeoutBox->setSpecialValueText(tr("Never"));
     batteryTimeoutBox->setToolTip(tr("Seconds without mouse activity before the battery lights turn off. 0 = never."));
@@ -249,7 +249,7 @@ void KbLightWidget::setDarkStar(){
     // Main lights: every other LED (and the DPI lights when they do not show the battery)
     QLabel* lightsTimeoutLabel = new QLabel(tr("Turn the main lights off after:"), this);
     lightsTimeoutBox = new QSpinBox(this);
-    lightsTimeoutBox->setRange(0, DarkstarBatteryLights::MAX_TIMEOUT_S);
+    lightsTimeoutBox->setRange(0, DarkstarLights::MAX_TIMEOUT_S);
     lightsTimeoutBox->setSuffix(tr(" s"));
     lightsTimeoutBox->setSpecialValueText(tr("Never"));
     lightsTimeoutBox->setToolTip(tr("Seconds without mouse activity before the mouse's lights turn off. 0 = never."));
@@ -276,7 +276,7 @@ void KbLightWidget::setDarkStar(){
         if(KbPerf* perf = currentPerf())
             perf->lightsTimeout(seconds);
     });
-    updateBatteryControls();
+    updateDarkstarControls();
 }
 
 KbPerf* KbLightWidget::currentPerf() const {
@@ -285,17 +285,17 @@ KbPerf* KbLightWidget::currentPerf() const {
     return mode ? mode->perf() : nullptr;
 }
 
-void KbLightWidget::updateBatteryControls(){
+void KbLightWidget::updateDarkstarControls(){
     if(!batteryBox)
         return;
     KbPerf* perf = currentPerf();
     const QSignalBlocker blockBox(batteryBox), blockTimeout(batteryTimeoutBox), blockLights(lightsTimeoutBox);
     batteryBox->setEnabled(perf);
     batteryBox->setChecked(perf && perf->batteryIndicator());
-    batteryTimeoutBox->setValue(perf ? perf->batteryTimeout() : DarkstarBatteryLights::DEFAULT_TIMEOUT_S);
+    batteryTimeoutBox->setValue(perf ? perf->batteryTimeout() : DarkstarLights::DEFAULT_BATTERY_TIMEOUT_S);
     batteryTimeoutBox->setEnabled(perf && perf->batteryIndicator());
     lightsTimeoutBox->setEnabled(perf);
-    lightsTimeoutBox->setValue(perf ? perf->lightsTimeout() : DarkstarBatteryLights::DEFAULT_LIGHTS_TIMEOUT_S);
+    lightsTimeoutBox->setValue(perf ? perf->lightsTimeout() : DarkstarLights::DEFAULT_LIGHTS_TIMEOUT_S);
 }
 
 void KbLightWidget::startAnimationPreview(){

@@ -59,12 +59,12 @@ private:
     void startAnimationPreview();
     void stopAnimationPreview();
 
-    // Darkstar battery lights (created by setDarkStar, owned by this widget)
+    // Darkstar light settings (created by setDarkStar, owned by this widget)
     QCheckBox* batteryBox = nullptr;
     QSpinBox* batteryTimeoutBox = nullptr;
     QSpinBox* lightsTimeoutBox = nullptr;
     KbPerf* currentPerf() const;
-    void updateBatteryControls();
+    void updateDarkstarControls();
 };
 
 #endif // KBLIGHTWIDGET_H

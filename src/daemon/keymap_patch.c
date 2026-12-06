@@ -160,7 +160,7 @@ static const keypatch k95platinumxtpatch[] = {
 };
 
 #define ADD_PATCH(vendor, product, patch) \
-{ (vendor), (product), (patch), sizeof(patch)/sizeof(*patch) }
+    { (vendor), (product), (patch), sizeof(patch)/sizeof(*patch) }
 
 static const keypatches mappatches[] = {
     ADD_PATCH(V_CORSAIR, P_K68,          k63patch),
@@ -196,9 +196,9 @@ static const keypatches mappatches[] = {
 #define KEYPATCHES_LEN sizeof(mappatches)/sizeof(*mappatches)
 
 #define CLEAR_KEYMAP_ENTRY(x)   { \
-(x).name = NULL; \
-(x).led = -1; \
-(x).scan = KEY_NONE; \
+    (x).name = NULL; \
+    (x).led = -1; \
+    (x).scan = KEY_NONE; \
 }
 
 /// \brief
@@ -217,7 +217,7 @@ void patchkeys(usbdevice* kb){
     // This needs to be done after the bragi keymap patch
     // as the position of profswitch differs
     if(IS_MOUSE_DEV(kb)){
-        #define PROFSWITCH_M_IDX (MOUSE_BUTTON_FIRST + 24)
+#define PROFSWITCH_M_IDX (MOUSE_BUTTON_FIRST + 24)
         int profswitch_kb_idx = -1;
         for(int i = 0; i < LED_GENERIC_FIRST; i++) {
             if(!kb->keymap[i].name)

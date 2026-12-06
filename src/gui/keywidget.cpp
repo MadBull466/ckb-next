@@ -49,7 +49,7 @@ static const QMap<QString, QString> keyNames {
 #endif
     {"rmenu", "▤"}, {"up", "▲"}, {"left", "◀"}, {"down", "▼"}, {"right", "▶"}, {"fn","Fn"},
     {"mouse1", ""}, {"mouse2", ""}, {"mouse3", "∙"}, {"dpiup", "▲"}, {"dpidn", "▼"}, {"wheelup", "▲"}, {"wheeldn", "▼"}, {"dpi", "◉"}, {"mouse5", "▲"}, {"mouse4", "▼"}, {"sniper", "⊕"},
-    {"lghtpgm", "☼P"}, {"profup", "▲"}, {"profdn", "▼"}, {"wheellf", "◀"}, {"wheelrg", "▶"}
+    {"lghtpgm", "☼P"}
 };
 
 KeyWidget::KeyWidget(QWidget* parent) :
@@ -670,6 +670,14 @@ void KeyWidget::paintGL(){
 
             if(model == KeyMap::SABRE && keyName == "thumb1")
                 name = "∙";
+            else if(model == KeyMap::DARKSTAR && keyName == "profup")
+                name = "▲";
+            else if(model == KeyMap::DARKSTAR && keyName == "profdn")
+                name = "▼";
+            else if(model == KeyMap::DARKSTAR && keyName == "wheellf")
+                name = "◀";
+            else if(model == KeyMap::DARKSTAR && keyName == "wheelrg")
+                name = "▶";
             else if(model == KeyMap::K65 && keyName == "volup")
                 name = "🔊";
             else if(model == KeyMap::K65 && keyName == "voldn")

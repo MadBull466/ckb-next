@@ -72,7 +72,6 @@ int start_dev(usbdevice* kb, int makeactive);
 int start_kb_legacy(usbdevice* kb, int makeactive);
 int start_mouse_legacy(usbdevice* kb, int makeactive);
 int start_mouse_bragi(usbdevice* kb, int makeactive);
-void cmd_gesture_bragi(usbdevice* kb, int nnumber, const char* request);
 int start_keyboard_bragi(usbdevice* kb, int makeactive);
 int start_dongle_bragi(usbdevice* kb, int makeactive);
 
@@ -99,6 +98,8 @@ int cmd_pollrate_legacy(usbdevice* kb, pollrate_t rate);
 int cmd_pollrate_bragi(usbdevice* kb, pollrate_t rate);
 // Command: Pair devices
 void cmd_pair_bragi(usbdevice* kb, usbmode* mode, int dummy1, int dummy2, const char* to);
+// Command: Read or set a Darkstar tilt gesture setting
+void cmd_gesture_bragi(usbdevice* kb, int nnumber, const char* request);
 
 // Sets a device's current mode index. This is only used on the legacy K95; the RGB keyboards have no gettable HW index.
 void setmodeindex_legacy(usbdevice* kb, int index);

@@ -2,7 +2,7 @@
 //   - KeyMap: the Darkstar binding map, including the four tilt controls
 //   - KeyAction::defaultAction(): tilt controls start unbound
 //   - MacroKeyDelegate: the macro "Add" editor fills in keys that type no text (Ctrl, F5...)
-//   - DarkstarBatteryLights: battery band and colours of the Darkstar's battery lights, and
+//   - DarkstarLights: battery band and colours of the Darkstar's battery lights, and
 //     which lights the main-lights timeout leaves to them
 //
 // Where the expected values come from:
@@ -25,7 +25,7 @@
 #include <QLineEdit>
 #include <QTableView>
 
-#include "darkstarbatterylights.h"
+#include "darkstarlights.h"
 #include "keyaction.h"
 #include "keymap.h"
 #include "macrotablemodel.h"
@@ -121,7 +121,7 @@ private slots:
     void tiltControlsStartUnbound();
     void otherDefaultActionsAreUnchanged();
 
-    // DarkstarBatteryLights
+    // DarkstarLights
     void firstReadingPicksTheBandByThreshold();
     void bandsChangeOnlyPastTheHysteresis();
     void colorsShowThreeTwoOrOneLights();
@@ -130,6 +130,8 @@ private slots:
     void timeoutZeroNeverTurnsTheLightsOff();
     void mainLightsTimeoutIsNeverByDefault();
     void onlyTheThreeDpiLightsAreBatteryLights();
+    void dpiChangeShowsForThreeSeconds();
+    void dpiStagesStepFromBottomToTop();
 
     // MacroKeyDelegate
     void capturesKeysThatTypeNoText_data();
@@ -234,9 +236,9 @@ void TestDarkstarGui::otherDefaultActionsAreUnchanged(){
     QCOMPARE(KeyAction::defaultAction("profdn", KeyMap::IRONCLAW_W), QString("$mode:-4"));
 }
 
-// --- DarkstarBatteryLights ------------------------------------------------
+// --- DarkstarLights ------------------------------------------------
 
-using namespace DarkstarBatteryLights;
+using namespace DarkstarLights;
 
 void TestDarkstarGui::firstReadingPicksTheBandByThreshold(){
     QCOMPARE(nextBand(100, UNKNOWN), HIGH);
@@ -278,7 +280,7 @@ void TestDarkstarGui::colorsShowThreeTwoOrOneLights(){
 }
 
 void TestDarkstarGui::timeoutTurnsTheLightsOffAfterTheSetTime(){
-    QCOMPARE(DEFAULT_TIMEOUT_S, 30);
+    QCOMPARE(DEFAULT_BATTERY_TIMEOUT_S, 30);
     QVERIFY(!isIdle(29999, 30));
     QVERIFY(isIdle(30000, 30));
     QVERIFY(!isIdle(999, 1));
@@ -323,6 +325,26 @@ void TestDarkstarGui::onlyTheThreeDpiLightsAreBatteryLights(){
     QVERIFY(!isBatteryLight("dpi"));
     QVERIFY(!isBatteryLight("wheel"));
     QVERIFY(!isBatteryLight(""));
+}
+
+void TestDarkstarGui::dpiChangeShowsForThreeSeconds(){
+    // The owner's request: after a DPI change the DPI lights show the stage in turquoise
+    // for 3 seconds
+    QCOMPARE(DPI_SHOW_MS, 3000);
+    QCOMPARE(DPI_COLOR, qRgb(64, 224, 208));
+}
+
+void TestDarkstarGui::dpiStagesStepFromBottomToTop(){
+    // The owner's request: stages 1-5 light the bottom light, the bottom two, all three, the
+    // top two, the top light (bits: 1 = dpiw0 bottom, 2 = dpiw1, 4 = dpiw2 top)
+    QCOMPARE(dpiLights(1), 1);
+    QCOMPARE(dpiLights(2), 1 | 2);
+    QCOMPARE(dpiLights(3), 1 | 2 | 4);
+    QCOMPARE(dpiLights(4), 2 | 4);
+    QCOMPARE(dpiLights(5), 4);
+    // Sniper (0) and a DPI not in the list (KbPerf::OTHER) light all three
+    QCOMPARE(dpiLights(0), 1 | 2 | 4);
+    QCOMPARE(dpiLights(6), 1 | 2 | 4);
 }
 
 // --- MacroKeyDelegate -----------------------------------------------------
