@@ -13,6 +13,13 @@ The mouse's `cmd` FIFO accepts `@<notify> gesture <request ID>:<field>` to read 
 
 Angles accept 10 through 80 in steps of 10. Enable values are 0 and 1. The reply is `gesture <request ID> <field> <status> <value>` on the selected notify FIFO. Status is `ok`, `unsupported`, `inactive`, `invalid`, `read-failed` or `write-failed`. A value of `-1` means there is no confirmed value. After a write attempt, the daemon reads the property back and returns the actual value when available.
 
+Status rules:
+
+- An angle is reported as the mouse stores it, also outside 10-80 (the GUI shows such a value as it is). An enable value other than 0 or 1 is not a confirmed state: `read-failed`, value `-1`.
+- A write is `write-failed` when the mouse rejects it or the read-back value differs from the written one; the value is the read-back value, or `-1` when that read fails too.
+- A write the mouse accepts but whose read-back fails is `read-failed`, value `-1`: the new state is unconfirmed.
+- An invalid value is rejected without any transfer to the mouse.
+
 Angles and enable states are stored on the mouse and apply to all profiles. This is a deliberate device-level choice: the mouse already keeps them across power cycles, other hosts and iCUE see the same values, and storing them per profile would mean writing them on every profile or mode switch. Selecting another profile, loading an older profile, connecting the mouse, or entering software mode sends no gesture property writes. A direction disabled on the mouse needs to be enabled explicitly in **Gestures** before it can trigger its binding.
 
 Earlier builds on this branch wrote `1` to all four enable properties whenever the mouse entered software mode. That silently re-enabled any gesture the user had disabled, so it was removed. On entering software mode the daemon now only reads the eight properties and logs them (`Darkstar tilt <direction>: angle=…, enabled=…`). A mouse that has never had its gestures enabled, by iCUE or an earlier build, will therefore start with them disabled until they are enabled in **Gestures**.

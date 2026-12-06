@@ -125,6 +125,7 @@ option(DEBUG_MUTEX     "Show debugging information regarding thread synchronisat
 option(NO_FAIR_MUTEX_QUEUEING "Disable fair mutex queueing. Debugging only." OFF)
 option(DEBUG_INPUT_SYNC "Print a debug message every time an event bundle is delivered to the OS." OFF)
 option(FPS_COUNTER     "Enable FPS counters." OFF)
+option(WITH_TESTS      "Build the unit tests. Run them with ctest." OFF)
 option(WERROR     "Enable Werror (for CI)" OFF)
 
 if (NOT DISALLOW_SYSVINIT)
@@ -195,6 +196,11 @@ endif ()
 include(CkbNextCompileFlags)
 
 add_subdirectory(src)
+
+if (WITH_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif ()
 
 # Uninstall target
 configure_file(
