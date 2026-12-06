@@ -13,18 +13,17 @@
 > - A separate timeout for the mouse's other lights ("Turn the main lights off after", **Never** by default)
 > - Hovering over the Darkstar's battery tray icon shows the percentage ("Battery 72%")
 >
-> For every device:
->
-> - On first run (no saved profiles) ckb-next starts on a blank **Default** profile instead of the demo. The **Demo** profile is still listed and can be picked; the selected profile is saved, so it stays selected.
-> - The macro editor's **Add** captures keys that type no text (Ctrl, Shift, F-keys, arrows...). On KDE, the desktop's global shortcuts are paused while it waits for a key, so keys such as Print Screen are captured instead of taking a screenshot.
->
 > See [Darkstar tilt gesture setup and validation](src/daemon/darkstar-gestures.md) for details, and [tests/README.md](tests/README.md) for the unit tests.
 
 ## Install ckb-next with Corsair Darkstar support
 
-These instructions are for CachyOS, Arch Linux, and other Arch-based distributions using systemd. They install the Darkstar fork's GUI and daemon together.
+These instructions are for CachyOS, Arch Linux and other Arch-based distributions using systemd. They build the Darkstar fork from source and install its GUI and daemon together.
 
-If you already installed `ckb-next` or `ckb-next-git` through your package manager, close the app and remove that package before installing the fork.
+If you installed `ckb-next` or `ckb-next-git` through your package manager, close the app and remove that package first, for example:
+
+```bash
+sudo pacman -Rns ckb-next
+```
 
 ### 1. Install the build dependencies
 
@@ -45,6 +44,8 @@ cmake --build build --parallel
 sudo cmake --install build
 ```
 
+Keep the `ckb-next` folder: updating and uninstalling use its `build` folder.
+
 ### 3. Start the daemon
 
 ```bash
@@ -53,27 +54,17 @@ sudo udevadm control --reload-rules
 sudo systemctl enable --now ckb-next-daemon.service
 ```
 
-### 4. Connect and configure the mouse
+### 4. Connect and set up the mouse
 
 1. Connect the Darkstar by USB, or plug in its paired Slipstream receiver and switch the mouse to 2.4 GHz mode.
-2. Open ckb-next from the application menu as your regular desktop user.
+2. Open ckb-next from the application menu as your regular desktop user. On first run, each device starts on a blank **Default** profile; the **Demo** profile is listed below it if you want it.
 3. Select the Darkstar and open **Gestures**. Enable the directions you want and set their activation angles.
-4. Open **Binding**, select a Tilt control, and assign an action. Bindings are saved with the active profile and mode. Angle and enable settings are stored on the mouse.
+4. Open **Binding**, select a Tilt control and assign an action. Bindings are saved with the active profile and mode. Angle and enable settings are stored on the mouse.
 5. Open **Lighting** to set the main-lights timeout, turn the battery lights on or off, and set their timeout. These are saved per mode.
-
-The battery lights replace the separate `darkstar-battery.py` script. If you used it, disable its service and remove its udev rule so the two do not fight over the DPI lights.
-
-### Running the tests
-
-The tests are not built by the normal build. To build and run them in all five variants (default, 32-bit, sanitizers, clang and coverage):
-
-```bash
-python3 -B tests/run_variants.py --build-root /tmp/ckb-variants --jobs 8
-```
 
 ### Updating
 
-To install a newer version, pull the changes, rebuild, and restart the daemon. `systemctl enable --now` does not restart a daemon that is already running, so the old one would keep running without this step. Then close the GUI:
+Pull the changes, rebuild and install, then restart the daemon and close the GUI. `systemctl enable --now` does not restart a daemon that is already running, so without the restart the old daemon keeps running:
 
 ```bash
 cd ckb-next
@@ -85,6 +76,26 @@ ckb-next --close
 ```
 
 Reopen ckb-next from the application menu.
+
+### Uninstalling
+
+From the `ckb-next` folder you installed from:
+
+```bash
+cd ckb-next
+sudo cmake --build build --target uninstall
+sudo udevadm control --reload-rules
+```
+
+This closes the GUI, stops and disables the daemon, and removes every file the install added (listed in `build/install_manifest.txt`), including the daemon service, its udev rule and the autostart entry.
+
+To also remove your profiles and settings, and the source folder:
+
+```bash
+rm -r ~/.config/ckb-next
+cd ..
+rm -rf ckb-next
+```
 
 **ckb-next** is an open-source driver for Corsair keyboards and mice. It aims to bring the features of Corsair's proprietary CUE software to Linux operating systems. This project is currently a work in progress, but it already supports much of the same functionality, including full RGB animations. More features are coming soon. Testing and bug reports are appreciated!
 
@@ -128,3 +139,11 @@ Please be appreciative, humble and kind to each other.
 
 * IRC chat: `#ckb-next` channel at [irc.libera.chat](https://web.libera.chat/?channels=#ckb-next)
 * [GitHub Issues](https://github.com/ckb-next/ckb-next/issues)
+
+### Running the tests
+
+The tests are not built by the normal build. To build and run them in all five variants (default, 32-bit, sanitizers, clang and coverage):
+
+```bash
+python3 -B tests/run_variants.py --build-root /tmp/ckb-variants --jobs 8
+```
