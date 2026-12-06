@@ -54,14 +54,6 @@ sudo udevadm control --reload-rules
 sudo systemctl enable --now ckb-next-daemon.service
 ```
 
-### 4. Connect and set up the mouse
-
-1. Connect the Darkstar by USB, or plug in its paired Slipstream receiver and switch the mouse to 2.4 GHz mode.
-2. Open ckb-next from the application menu as your regular desktop user. On first run, each device starts on a blank **Default** profile; the **Demo** profile is listed below it if you want it.
-3. Select the Darkstar and open **Gestures**. Enable the directions you want and set their activation angles.
-4. Open **Binding**, select a Tilt control and assign an action. Bindings are saved with the active profile and mode. Angle and enable settings are stored on the mouse.
-5. Open **Lighting** to set the main-lights timeout, turn the battery lights on or off, and set their timeout. These are saved per mode.
-
 ### Updating
 
 Pull the changes, rebuild and install, then restart the daemon and close the GUI. `systemctl enable --now` does not restart a daemon that is already running, so without the restart the old daemon keeps running:
@@ -120,17 +112,17 @@ macOS is no longer officially supported. For more information, please refer to [
 
 Most of the information can be found on [ckb-next wiki pages](https://github.com/ckb-next/ckb-next/wiki).
 
-[Supported devices](https://github.com/ckb-next/ckb-next/wiki/Supported-Hardware).
+[Supported devices](https://github.com/ckb-next/ckb-next/wiki#is-my-device-supported). The Corsair Darkstar (`1bb2`) is listed there as requested; it is supported by this fork.
 
-[Linux Installation](https://github.com/ckb-next/ckb-next/wiki/Linux-Installation).
+[Installation](https://github.com/ckb-next/ckb-next/wiki/Installation).
 
 [Troubleshooting](https://github.com/ckb-next/ckb-next/wiki/Troubleshooting).
 
-[Known Issues](https://github.com/ckb-next/ckb-next/wiki/Known-issues).
+[Known Issues](https://github.com/ckb-next/ckb-next/wiki/Known-Issues).
 
 [Contributing](https://github.com/ckb-next/ckb-next/wiki/Contributing).
 
-[Community Pipe Animation Scripts](https://github.com/ckb-next/ckb-next/wiki/Community-Pipe-Scripts).
+[Community Pipe Animation Scripts](https://github.com/ckb-next/ckb-next/wiki/Advanced-Community-Pipe-Scripts).
 
 ### Contact
 
