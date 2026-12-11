@@ -147,8 +147,10 @@ Kb::Kb(QObject *parent, const QString& path) :
 
     if(features.contains("battery")){
         batteryIcon = new BatteryStatusTrayIcon(usbModel, this);
-        if(_model == KeyMap::DARKSTAR)
+        if(_model == KeyMap::DARKSTAR){
             batteryIcon->showPercentOnHover(true);
+            batteryIcon->showTenths(true);
+        }
         updateBattery();
         batteryTimer = new QTimer(this);
         connect(batteryTimer, &QTimer::timeout, this, &Kb::updateBattery);

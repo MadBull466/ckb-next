@@ -5,6 +5,7 @@
 #include "kbbind.h"
 #include "kbprofile.h"
 #include "keywidget.h"
+#include "keywidgetlayout.h"
 
 namespace Ui {
 class KbBindWidget;
@@ -20,6 +21,8 @@ public:
 
     void setBind(KbBind* newBind, KbProfile* newProfile);
     void setControlsEnabled(const bool e);
+    // Corsair Darkstar: the mouse picture is the same fixed size as on the Lighting tab
+    void setDarkStar();
 
 private slots:
     void updateBind();
@@ -37,6 +40,7 @@ private:
     KbProfile*  profile;
     QStringList currentSelection;
     KeyWidget* keyWidget;
+    KeyWidgetLayout* pictureLayout;
 };
 
 #endif // KBBINDWIDGET_H

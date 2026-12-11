@@ -55,11 +55,16 @@ class BatteryStatusTrayIcon : public CkbSystemTrayIcon {
         void showPercentOnHover(bool enable);
         // Hover text for a battery reading, e.g. "Battery 72%"
         static QString percentText(uint battery);
+        // Draw the icon in 10 % steps instead of the four standard levels. Used for the Darkstar.
+        void showTenths(bool enable) { tenths = enable; }
     public slots:
         void setBattery(uint battery, BatteryStatus charging);
     private:
         QString name;
         bool percentOnHover = false;
+        bool tenths = false;
+        // Battery outline like the standard icons, filled to the given tenths
+        static QIcon tenthsIcon(int filled);
         QAction* batLevel;
         QAction* batStatus;
 };

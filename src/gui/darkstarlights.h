@@ -71,6 +71,11 @@ inline bool startsUse(bool hadActivity, qint64 msSinceActivity, int cooldownS){
     return !hadActivity || msSinceActivity >= qint64(qMax(cooldownS, MIN_COOLDOWN_S)) * 1000;
 }
 
+// Tenths of the tray battery icon to fill for a percentage, rounded to the nearest 10 %
+inline int trayTenths(uint percent){
+    return int(qMin(percent, 100u) + 5) / 10;
+}
+
 enum Band { UNKNOWN, LOW, MEDIUM, HIGH };
 
 // True for the three lights that show the battery level
