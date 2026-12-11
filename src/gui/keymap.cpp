@@ -611,65 +611,66 @@ static const Key IronclawWirelessKeys[] = {
 
 // Mouse map - Darkstar RGB Wireless
 static const Key DarkstarKeys[] = {
-    // Gesture controls sit below the thumb buttons, clear of the mouse overlay.
-    {nullptr, "Tilt Forward",  "tiltforward", 0,  42, 14, 11, false, true},
-    {nullptr, "Tilt Backward", "tiltback",    14, 42, 14, 11, false, true},
-    {nullptr, "Tilt Left",     "tiltleft",    0,  54, 14, 11, false, true},
-    {nullptr, "Tilt Right",    "tiltright",   14, 54, 14, 11, false, true},
+    // Gesture controls sit below the thumb buttons, clear of the mouse overlay (drawn from
+    // x = 49 in keywidget.cpp). The thumb buttons are centred above them.
+    {nullptr, "Tilt Forward",  "tiltforward", 0,  39, 24, 14, false, true},
+    {nullptr, "Tilt Backward", "tiltback",    24, 39, 24, 14, false, true},
+    {nullptr, "Tilt Left",     "tiltleft",    0,  53, 24, 14, false, true},
+    {nullptr, "Tilt Right",    "tiltright",   24, 53, 24, 14, false, true},
 
-    {nullptr, "Left Mouse",   "mouse1",     36, 2,  8,  28, false, true},
-    {nullptr, "Right Mouse",  "mouse2",     54, 2,  8,  28, false, true},
+    {nullptr, "Left Mouse",   "mouse1",     55, 2,  8,  28, false, true},
+    {nullptr, "Right Mouse",  "mouse2",     73, 2,  8,  28, false, true},
 
     // center column keys
-    {nullptr, "Wheel Up",     "wheelup",    46, 3,  7,  6,  false, true},
-    {nullptr, "Middle Mouse", "mouse3",     46, 9,  7,  9,  false, true},
-    {nullptr, "Wheel Down",   "wheeldn",    46, 17, 7,  6,  false, true},
+    {nullptr, "Wheel Up",     "wheelup",    65, 3,  7,  6,  false, true},
+    {nullptr, "Middle Mouse", "mouse3",     65, 9,  7,  9,  false, true},
+    {nullptr, "Wheel Down",   "wheeldn",    65, 17, 7,  6,  false, true},
 
     // mouse wheel side-to-side
-    {nullptr, "Wheel Left",   "wheellf",    43, 8,  4,  10, false, true},
-    {nullptr, "Wheel Right",  "wheelrg",    51, 8,  4,  10, false, true},
+    {nullptr, "Wheel Left",   "wheellf",    62, 8,  4,  10, false, true},
+    {nullptr, "Wheel Right",  "wheelrg",    70, 8,  4,  10, false, true},
 
     // profile keys
-    {nullptr, "Profile Up",   "profup",     47, 24, 5,  7,  false, true},
-    {nullptr, "Profile Dn",   "profdn",     47, 31, 5,  7,  false, true},
+    {nullptr, "Profile Up",   "profup",     66, 24, 5,  7,  false, true},
+    {nullptr, "Profile Dn",   "profdn",     66, 31, 5,  7,  false, true},
 
     // dpi keys
-    {nullptr, "DPI Up",       "dpiup",      32, 4,  5,  12, false, true},
-    {nullptr, "DPI Down",     "dpidn",      32, 15, 5,  12, false, true},
+    {nullptr, "DPI Up",       "dpiup",      51, 4,  5,  12, false, true},
+    {nullptr, "DPI Down",     "dpidn",      51, 15, 5,  12, false, true},
 
     // thumb keys
-    {nullptr, "Thumb 1",      "thumb1",     0,  30, 8,  8,  false, true},
-    {nullptr, "Thumb 2",      "thumb2",     0,  24, 8,  8,  false, true},
-    {nullptr, "Thumb 3",      "thumb3",     0,  18, 14, 8,  false, true},
-    {nullptr, "Thumb 4",      "thumb4",     12, 18, 14, 8,  false, true},
-    {nullptr, "Thumb 5",      "thumb5",     18, 24, 8,  8,  false, true},
-    {nullptr, "Thumb 6",      "thumb6",     18, 30, 8,  8,  false, true},
+    {nullptr, "Thumb 1",      "thumb1",     11, 30, 8,  8,  false, true},
+    {nullptr, "Thumb 2",      "thumb2",     11, 24, 8,  8,  false, true},
+    {nullptr, "Thumb 3",      "thumb3",     11, 18, 14, 8,  false, true},
+    {nullptr, "Thumb 4",      "thumb4",     23, 18, 14, 8,  false, true},
+    {nullptr, "Thumb 5",      "thumb5",     29, 24, 8,  8,  false, true},
+    {nullptr, "Thumb 6",      "thumb6",     29, 30, 8,  8,  false, true},
 
     // dpi lights bottom to top
-    {nullptr, "DPI0",         "dpiw0",      26, 13, 6,  4,  true,  false},
-    {nullptr, "DPI1",         "dpiw1",      26, 9,  6,  4,  true,  false},
-    {nullptr, "DPI2",         "dpiw2",      26, 5,  6,  4,  true,  false},
+    {nullptr, "DPI0",         "dpiw0",      45, 13, 6,  4,  true,  false},
+    {nullptr, "DPI1",         "dpiw1",      45, 9,  6,  4,  true,  false},
+    {nullptr, "DPI2",         "dpiw2",      45, 5,  6,  4,  true,  false},
 
-    {nullptr, "Wheel",        "wheel",      45, 10, 8,  8,  true,  false},
+    {nullptr, "Wheel",        "wheel",      64, 10, 8,  8,  true,  false},
 
-    {nullptr, "Logo",         "back",       44, 50, 10, 10, true,  false},
+    {nullptr, "Logo",         "back",       63, 50, 10, 10, true,  false},
 
-    {nullptr, "Front Left",   "frontleft",  37, 0,  8,  8,  true,  false},
-    {nullptr, "Front Right",  "frontright", 54, 0,  8,  8,  true,  false},
+    {nullptr, "Front Left",   "frontleft",  56, 0,  8,  8,  true,  false},
+    {nullptr, "Front Right",  "frontright", 73, 0,  8,  8,  true,  false},
 
     // bar light zones are left to right (3 per side)
-    {nullptr, "Bar 0",        "bar0",       33, 36, 6,  6,  true,  false},
-    {nullptr, "Bar 1",        "bar1",       37, 35, 6,  6,  true,  false},
-    {nullptr, "Bar 2",        "bar2",       41, 34, 6,  6,  true,  false},
+    {nullptr, "Bar 0",        "bar0",       52, 36, 6,  6,  true,  false},
+    {nullptr, "Bar 1",        "bar1",       56, 35, 6,  6,  true,  false},
+    {nullptr, "Bar 2",        "bar2",       60, 34, 6,  6,  true,  false},
 
-    {nullptr, "Bar 3",        "bar3",       52, 30, 6,  6,  true,  false},
-    {nullptr, "Bar 4",        "bar4",       56, 29, 6,  6,  true,  false},
-    {nullptr, "Bar 5",        "bar5",       60, 28, 6,  6,  true,  false},
+    {nullptr, "Bar 3",        "bar3",       71, 30, 6,  6,  true,  false},
+    {nullptr, "Bar 4",        "bar4",       75, 29, 6,  6,  true,  false},
+    {nullptr, "Bar 5",        "bar5",       79, 28, 6,  6,  true,  false},
 };
 
 #define KEYCOUNT_DARKSTAR    (sizeof(DarkstarKeys) / sizeof(Key))
 
-#define DARKSTAR_WIDTH       72
+#define DARKSTAR_WIDTH       91
 #define DARKSTAR_HEIGHT      67
 
 // Map getter. Each model/layout pair only needs to be constructed once; after that, future KeyMaps can copy the existing maps.

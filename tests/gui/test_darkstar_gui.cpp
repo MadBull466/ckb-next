@@ -12,7 +12,7 @@
 //   - the tilt controls' names, friendly names, default actions and placement rules: the
 //     design of this change (no specification exists); placement is checked as properties
 //     (inside the map, no overlap, outside the mouse image), not as copied coordinates;
-//   - the overlay start x = 30: KeyWidget's position for the Darkstar image (keywidget.cpp);
+//   - the overlay start x = 49: KeyWidget's position for the Darkstar image (keywidget.cpp);
 //   - battery lights: the owner's battery script they replaced (bands at 66 % and 33 %,
 //     2 % hysteresis, 3 green / 2 blue / 1 red, all off when idle), and the owner's request
 //     for a timeout the user sets, including never (0); documented in
@@ -190,10 +190,10 @@ void TestDarkstarGui::tiltControlsFitTheMapWithoutOverlap(){
 }
 
 void TestDarkstarGui::tiltControlsSitOutsideTheMouseImage(){
-    // The Darkstar overlay image is drawn from x = 30 (KeyWidget's overlay position)
+    // The Darkstar overlay image is drawn from x = 49 (KeyWidget's overlay position)
     const KeyMap map(KeyMap::DARKSTAR, KeyMap::US);
     for(const char* name : tiltKeys)
-        QVERIFY2(keyRect(map.key(name)).right() <= 30, name);
+        QVERIFY2(keyRect(map.key(name)).right() <= 49, name);
 }
 
 void TestDarkstarGui::existingDarkstarControlsArePreserved(){

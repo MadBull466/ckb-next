@@ -4,6 +4,7 @@
 #include <QGraphicsScene>
 #include <QPainter>
 #include "keywidget.h"
+#include <QFontMetricsF>
 #include "keyaction.h"
 #include "kbbind.h"
 #include <QToolTip>
@@ -205,7 +206,7 @@ void KeyWidget::map(const KeyMap& newMap){
             break;
         case KeyMap::DARKSTAR:
             _currentOverlay.load(":/img/overlay_darkstar.png");
-            _overlayPos.setX(30.f);
+            _overlayPos.setX(49.f);
             break;
         case KeyMap::ST100: // Entries without overlays should not be added here. This will (hopefully) be moved.
             _overlayPos.setX(-18.5);
@@ -652,14 +653,46 @@ void KeyWidget::paintGL(){
         font.setBold(true);
         font.setPixelSize(5.25f * drawInfoScale);
         QFont font0 = font;
-        for(const Key& key : keyMap){
-            if(!key.hasScan)
-                continue;
-
+        const int flags = Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap;
+        const auto keyRect = [this](const Key& key){
             float x = key.x + drawInfoOffset.x() - key.width / 2.f + 1.f;
             float y = key.y + drawInfoOffset.y() - key.height / 2.f;
             float w = key.width - 2.f;
             float h = key.height;
+            return QRectF(x * drawInfoScale, y * drawInfoScale - 1.f, w * drawInfoScale, h * drawInfoScale);
+        };
+        // Scale the font size down until the name fits inside the key. The Darkstar's names are
+        // measured with the font metrics: the painter measures no text before it has drawn any.
+        const auto fitFont = [&painter, flags, model](QFont fitted, const QRectF& rect, const QString& name){
+            const auto measure = [&](){
+                if(model == KeyMap::DARKSTAR)
+                    return QFontMetricsF(fitted, painter.device()).boundingRect(rect, flags, name);
+                painter.setFont(fitted);
+                return painter.boundingRect(rect, flags, name);
+            };
+            QRectF bounds = measure();
+            while((bounds.height() >= rect.height() - 8. || bounds.width() >= rect.width() - 2.) && fitted.pixelSize() >= 5){
+                fitted.setPixelSize(fitted.pixelSize() - 2);
+                bounds = measure();
+            }
+            return fitted;
+        };
+        // Darkstar: the tilt controls use the thumb buttons' (1-6) text size
+        const auto isDarkstarText = [model](const Key& key){
+            return model == KeyMap::DARKSTAR && (!strncmp(key.name, "tilt", 4) || !strncmp(key.name, "thumb", 5));
+        };
+        int darkstarTextSize = font.pixelSize();
+        if(model == KeyMap::DARKSTAR){
+            for(const Key& key : keyMap){
+                if(!key.hasScan || strncmp(key.name, "thumb", 5))
+                    continue;
+                const QFont fitted = fitFont(font, keyRect(key), key.friendlyName(false).split(" ").last());
+                darkstarTextSize = qMin(darkstarTextSize, fitted.pixelSize());
+            }
+        }
+        for(const Key& key : keyMap){
+            if(!key.hasScan)
+                continue;
 
             // Print the key's friendly name (with some exceptions)
             QString keyName = KbBind::globalRemap(key.name);
@@ -700,17 +733,12 @@ void KeyWidget::paintGL(){
                 // Don't differentiate backslashes on the EU layout
                 name = "\\";
             // Determine the appropriate size to draw the text at
+            const QRectF rect = keyRect(key);
+            if(isDarkstarText(key))
+                font.setPixelSize(darkstarTextSize);
+            else
+                font = fitFont(font, rect, name);
             painter.setFont(font);
-            QRectF rect(x * drawInfoScale, y * drawInfoScale - 1.f, w * drawInfoScale, h * drawInfoScale);
-            int flags = Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap;
-            QRectF bounds = painter.boundingRect(rect, flags, name);
-
-            while((bounds.height() >= rect.height() - 8. || bounds.width() >= rect.width() - 2.) && font.pixelSize() >= 5){
-                // Scale font size down until it fits inside the key
-                font.setPixelSize(font.pixelSize() - 2);
-                painter.setFont(font);
-                bounds = painter.boundingRect(rect, flags, name);
-            }
 
             // Pick color based on key function
             QString bind = _bindMap.value(key.name);
