@@ -1,6 +1,7 @@
 #ifndef KEYWIDGETLAYOUT_H
 #define KEYWIDGETLAYOUT_H
 
+#include <QBoxLayout>
 #include <QLayout>
 #include <QLayoutItem>
 #include <QRect>
@@ -116,6 +117,18 @@ public:
 
         keyWidget->setGeometry(keyWidgetRect);
         controls->setGeometry(controlRect);
+    }
+
+    // Darkstar: the mouse picture is this tall on the Lighting and Binding tabs, so it is the
+    // same size on both and does not grow or move when the window is made taller.
+    static const int DARKSTAR_PICTURE_HEIGHT = 260;
+    void fixDarkstarPicture(QBoxLayout* parentLayout){
+        KeyWidget* w = keyWidget ? dynamic_cast<KeyWidget*>(keyWidget->widget()) : nullptr;
+        if(!w)
+            return;
+        const KeyMap darkstarMap(KeyMap::DARKSTAR, KeyMap::US);
+        w->setMinimumSize(DARKSTAR_PICTURE_HEIGHT * darkstarMap.width() / darkstarMap.height(), DARKSTAR_PICTURE_HEIGHT);
+        parentLayout->setStretchFactor(this, 0);
     }
 
 private:

@@ -82,14 +82,19 @@ KbWidget::KbWidget(QWidget *parent, Kb *_device, XWindowDetector* windowDetector
         // gestures are set on its paired mouse, which appears as a separate device.
         if(!device->features.contains("dongle")){
             ui->lightWidget->setDarkStar();
-            // The Lighting tab scrolls when the window is too small for it, so its settings
-            // never get pushed over each other
-            QScrollArea* lightScroll = new QScrollArea(ui->lightTab);
-            lightScroll->setFrameShape(QFrame::NoFrame);
-            lightScroll->setWidgetResizable(true);
-            lightScroll->setSizePolicy(ui->lightWidget->sizePolicy());
-            delete ui->gridLayout_2->replaceWidget(ui->lightWidget, lightScroll);
-            lightScroll->setWidget(ui->lightWidget);
+            ui->bindWidget->setDarkStar();
+            // The Lighting and Binding tabs scroll when the window is too small for them, so
+            // the fixed-size mouse picture and the settings never get pushed over each other
+            const auto addScrolling = [](QWidget* tab, QLayout* layout, QWidget* content){
+                QScrollArea* scroll = new QScrollArea(tab);
+                scroll->setFrameShape(QFrame::NoFrame);
+                scroll->setWidgetResizable(true);
+                scroll->setSizePolicy(content->sizePolicy());
+                delete layout->replaceWidget(content, scroll);
+                scroll->setWidget(content);
+            };
+            addScrolling(ui->lightTab, ui->gridLayout_2, ui->lightWidget);
+            addScrolling(ui->bindTab, ui->gridLayout_5, ui->bindWidget);
             ui->tabWidget->insertTab(ui->tabWidget->indexOf(ui->devTab),
                                      new GestureWidget(device, ui->tabWidget), tr("Gestures"));
         }

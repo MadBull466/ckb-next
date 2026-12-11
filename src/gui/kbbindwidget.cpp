@@ -16,6 +16,7 @@ KbBindWidget::KbBindWidget(QWidget *parent) :
 
     // Make a new KeyWidgetLayout that preserves the aspect ratio and add it
     KeyWidgetLayout* l = new KeyWidgetLayout();
+    pictureLayout = l;
     l->addWidget(keyWidget);
     ui->verticalLayout->removeWidget(ui->controlWidget);
     l->addWidget(ui->controlWidget);
@@ -24,6 +25,11 @@ KbBindWidget::KbBindWidget(QWidget *parent) :
     ui->verticalLayout->insertLayout(2, l);
     ui->verticalLayout->setStretchFactor(l, 1);
     ui->verticalLayout->setStretchFactor(ui->rbWidget, 1);
+}
+
+void KbBindWidget::setDarkStar(){
+    // The binding list below takes the spare height
+    pictureLayout->fixDarkstarPicture(ui->verticalLayout);
 }
 
 KbBindWidget::~KbBindWidget(){

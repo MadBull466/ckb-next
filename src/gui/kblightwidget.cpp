@@ -260,15 +260,12 @@ void KbLightWidget::setDarkStar(){
         {tr("Turn the battery lights off after being active for:"), batteryOnLimitBox},
         {tr("Cool-down before the battery lights turn back on:"), batteryCooldownBox}}));
 
-    // The mouse picture keeps this size (width from the Darkstar map's aspect ratio) and the
-    // animations section its minimum height, so neither moves when the window is made taller:
-    // the spare height goes below the settings. A long animation list scrolls instead.
-    const int PICTURE_HEIGHT = 260;
-    const KeyMap darkstarMap(KeyMap::DARKSTAR, KeyMap::US);
-    keyWidget->setMinimumSize(PICTURE_HEIGHT * darkstarMap.width() / darkstarMap.height(), PICTURE_HEIGHT);
+    // The mouse picture keeps its fixed size and the animations section its minimum height,
+    // so neither moves when the window is made taller: the spare height goes below the
+    // settings. A long animation list scrolls instead.
     for(int i = 0; i < ui->verticalLayout->count(); i++){
         if(KeyWidgetLayout* pictureLayout = dynamic_cast<KeyWidgetLayout*>(ui->verticalLayout->itemAt(i)->layout()))
-            ui->verticalLayout->setStretchFactor(pictureLayout, 0);
+            pictureLayout->fixDarkstarPicture(ui->verticalLayout);
     }
     ui->verticalLayout->setStretchFactor(ui->animWidget, 0);
     ui->verticalLayout->addStretch(1);

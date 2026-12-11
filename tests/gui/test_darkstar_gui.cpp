@@ -133,6 +133,7 @@ private slots:
     void onLimitTurnsTheLightsOffAfterTheSetTimeOfUse();
     void onLimitIsNeverByDefault();
     void usePeriodStartsAfterTheCooldown();
+    void trayIconFillsInTenSteps();
     void cooldownCannotBeShorterThanTheActivityReports();
     void settingsMoveToTheNextLineWhenTheWindowIsNarrow();
     void batteryReadsPauseAfterTenMinutesIdle();
@@ -632,6 +633,20 @@ void TestDarkstarGui::unpausedDelegateSendsNothing(){
         editor.removeEventFilter(&delegate);
     }
     QVERIFY(calls.isEmpty());
+}
+
+void TestDarkstarGui::trayIconFillsInTenSteps(){
+    using DarkstarLights::trayTenths;
+    QCOMPARE(trayTenths(0), 0);
+    QCOMPARE(trayTenths(4), 0);
+    QCOMPARE(trayTenths(5), 1);
+    QCOMPARE(trayTenths(62), 6);
+    QCOMPARE(trayTenths(65), 7);
+    QCOMPARE(trayTenths(94), 9);
+    QCOMPARE(trayTenths(95), 10);
+    QCOMPARE(trayTenths(100), 10);
+    // Out-of-range readings never overfill the icon
+    QCOMPARE(trayTenths(250), 10);
 }
 
 QTEST_MAIN(TestDarkstarGui)
