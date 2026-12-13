@@ -1,6 +1,7 @@
 #ifndef KBWIDGET_H
 #define KBWIDGET_H
 
+#include <QCheckBox>
 #include <QFile>
 #include <QTableWidgetItem>
 #include <QWidget>
@@ -41,6 +42,7 @@ public slots:
 
 private:
     Ui::KbWidget *ui;
+    QCheckBox* lowBatteryBox = nullptr;   // Darkstar only
     quint64 lastAutoSave;
 
     KbMode* currentMode;

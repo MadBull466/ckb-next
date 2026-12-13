@@ -287,6 +287,28 @@ void Kb::updateLayout(bool stop){
     emit infoUpdated();
 }
 
+bool Kb::hasLowBatteryNotification() const {
+    // Not the Slipstream receiver, which reports the same model as its mouse
+    return _model == KeyMap::DARKSTAR && batteryIcon && !features.contains("dongle");
+}
+
+void Kb::lowBatteryNotification(bool enable){
+    notifyLowBattery = enable;
+    _needsSave = true;
+    // Already low: say so now instead of at the next change
+    checkLowBattery();
+}
+
+void Kb::checkLowBattery(){
+    if(!hasLowBatteryNotification() || !batteryReceived || batteryStatus == BatteryStatus::BATT_STATUS_UNKNOWN)
+        return;
+    // Kept per mouse, not per Kb: a new Kb is made each time the mouse wakes up, and that
+    // must not repeat the notification
+    static QHash<QString, bool> warned;
+    if(DarkstarLights::lowBatteryDue(batteryLevel, batteryStatus == BatteryStatus::BATT_STATUS_DISCHARGING, notifyLowBattery, warned[usbSerial]))
+        batteryIcon->notifyLowBattery(batteryLevel);
+}
+
 void Kb::updateBattery(){
     // Darkstar: no reads while the mouse is idle, so it can sleep
     if(_model == KeyMap::DARKSTAR && DarkstarLights::isTimeUp(darkstarLastActivity, DarkstarLights::BATTERY_READ_IDLE_S)){
@@ -363,6 +385,7 @@ void Kb::load(){
         }
     }
     showBatteryIndicator = settings.value("batteryIndicator", true).toBool();
+    notifyLowBattery = settings.value("lowBatteryNotification", true).toBool();
     if(newCurrentProfile)
         setCurrentProfile(newCurrentProfile);
     else {
@@ -415,6 +438,8 @@ void Kb::save(){
     settings.setValue("Profiles", guids.trimmed());
     settings.setValue("hwLayout", KeyMap::getLayout(_layout));
     settings.setValue("batteryIndicator", showBatteryIndicator);
+    if(hasLowBatteryNotification())
+        settings.setValue("lowBatteryNotification", notifyLowBattery);
 }
 
 void Kb::autoSave(){
@@ -640,6 +665,7 @@ void Kb::readNotify(const QString& line){
         batteryReceived = true;
         emit batteryChanged(batteryLevel, batteryStatus);
         emit batteryChangedLed(batteryLevel, batteryStatus);
+        checkLowBattery();
     } else if(components[0] == "i"){
         // Indicator event
         QString i = components[1];

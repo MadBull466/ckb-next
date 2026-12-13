@@ -151,6 +151,11 @@ public:
 
     bool showBatteryIndicator;
 
+    // Darkstar: notify when the battery is low (see DarkstarLights::lowBatteryDue)
+    bool hasLowBatteryNotification() const;
+    bool lowBatteryNotification() const { return notifyLowBattery; }
+    void lowBatteryNotification(bool enable);
+
     //////////
     /// For usage with macro definions, these two params must only be readable.
     /// So there are no setters.
@@ -252,6 +257,8 @@ private:
     uint batteryLevel;
     BatteryStatus batteryStatus;
     bool batteryReceived = false;
+    bool notifyLowBattery = false;
+    void checkLowBattery();
 
     // Indicator light state
     bool iState[KbPerf::HW_I_COUNT];

@@ -72,6 +72,20 @@ QIcon BatteryStatusTrayIcon::tenthsIcon(int filled){
     return QIcon(pixmap);
 }
 
+void BatteryStatusTrayIcon::notifyLowBattery(uint battery){
+    const QString summary = tr("Mouse battery low");
+    const QString text = tr("%1: %2% left. Charge it soon.").arg(name, QString::number(battery));
+#ifdef USE_DBUS_MENU
+    // The title is sent as the application name, and the Darkstar's is its battery percentage
+    const QString previousTitle = title();
+    setTitle(QStringLiteral("ckb-next"));
+    showMessage(summary, text, QStringLiteral("battery-low"));
+    setTitle(previousTitle);
+#else
+    showMessage(summary, text, QSystemTrayIcon::Warning);
+#endif
+}
+
 QString BatteryStatusTrayIcon::percentText(uint battery){
     return tr("Battery %1%").arg(battery);
 }

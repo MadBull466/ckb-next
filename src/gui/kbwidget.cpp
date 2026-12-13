@@ -5,6 +5,7 @@
 #include <QUrl>
 #include <QTimer>
 #include "ckbsettings.h"
+#include "darkstarlights.h"
 #include "fwupgradedialog.h"
 #include "gesturewidget.h"
 #include <QScrollArea>
@@ -103,6 +104,14 @@ KbWidget::KbWidget(QWidget *parent, Kb *_device, XWindowDetector* windowDetector
     // If the device is supports it, show the battery
     if(device->features.contains("battery")){
         connect(device, &Kb::batteryChanged, this, &KbWidget::updateBattery);
+        if(device->hasLowBatteryNotification()){
+            lowBatteryBox = new QCheckBox(tr("Notify when the battery is at %1% or below").arg(DarkstarLights::LOW_BATTERY_PERCENT), this);
+            lowBatteryBox->setObjectName("lowBatteryBox");
+            ui->batteryLayout->addWidget(lowBatteryBox, 1, 1);
+            connect(lowBatteryBox, &QCheckBox::clicked, this, [this](bool checked){
+                device->lowBatteryNotification(checked);
+            });
+        }
     } else {
         ui->batteryLabel->hide();
         ui->batteryStatusLabel->hide();
@@ -404,6 +413,8 @@ void KbWidget::devUpdate(){
     ui->pollRateBox->setCurrentIndex(getPollRateBoxIdx(device->pollrate));
     ui->pollRateBox->blockSignals(block);
     ui->batteryTrayBox->setChecked(device->showBatteryIndicator);
+    if(lowBatteryBox)
+        lowBatteryBox->setChecked(device->lowBatteryNotification());
 }
 
 void KbWidget::updateBattery(uint battery, BatteryStatus charging){

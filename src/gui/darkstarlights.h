@@ -32,6 +32,10 @@ const int DEFAULT_LIGHTS_ON_LIMIT_S = 0;
 const int DEFAULT_BATTERY_ON_LIMIT_S = 0;
 // Seconds without mouse activity before ckb-next stops reading the battery
 const int BATTERY_READ_IDLE_S = 10 * 60;
+// The low battery notification shows once at LOW_BATTERY_PERCENT or below, and again only
+// after the mouse was charged: seen charging, or back at LOW_BATTERY_REARM_PERCENT or more
+const uint LOW_BATTERY_PERCENT = 20;
+const uint LOW_BATTERY_REARM_PERCENT = 25;
 // Cool-downs are in seconds without mouse activity that end a period of use. Activity is
 // reported at most once a second, so a shorter rest could not be told apart from use.
 const int MIN_COOLDOWN_S = 2;
@@ -74,6 +78,16 @@ inline bool startsUse(bool hadActivity, qint64 msSinceActivity, int cooldownS){
 // Tenths of the tray battery icon to fill for a percentage, rounded to the nearest 10 %
 inline int trayTenths(uint percent){
     return int(qMin(percent, 100u) + 5) / 10;
+}
+
+// True when the low battery notification should show now. warned remembers that it has shown.
+inline bool lowBatteryDue(uint percent, bool discharging, bool enabled, bool& warned){
+    if(!discharging || percent >= LOW_BATTERY_REARM_PERCENT)
+        warned = false;
+    if(!discharging || !enabled || warned || percent > LOW_BATTERY_PERCENT)
+        return false;
+    warned = true;
+    return true;
 }
 
 enum Band { UNKNOWN, LOW, MEDIUM, HIGH };

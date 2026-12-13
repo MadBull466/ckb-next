@@ -57,6 +57,8 @@ class BatteryStatusTrayIcon : public CkbSystemTrayIcon {
         static QString percentText(uint battery);
         // Draw the icon in 10 % steps instead of the four standard levels. Used for the Darkstar.
         void showTenths(bool enable) { tenths = enable; }
+        // Desktop notification that the battery is low. Used for the Darkstar.
+        void notifyLowBattery(uint battery);
     public slots:
         void setBattery(uint battery, BatteryStatus charging);
     private:

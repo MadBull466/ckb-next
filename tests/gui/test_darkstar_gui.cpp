@@ -134,6 +134,8 @@ private slots:
     void onLimitIsNeverByDefault();
     void usePeriodStartsAfterTheCooldown();
     void trayIconFillsInTenSteps();
+    void lowBatteryNotifiesOnceUntilCharged();
+    void lowBatteryNotificationCanBeTurnedOff();
     void cooldownCannotBeShorterThanTheActivityReports();
     void settingsMoveToTheNextLineWhenTheWindowIsNarrow();
     void batteryReadsPauseAfterTenMinutesIdle();
@@ -647,6 +649,33 @@ void TestDarkstarGui::trayIconFillsInTenSteps(){
     QCOMPARE(trayTenths(100), 10);
     // Out-of-range readings never overfill the icon
     QCOMPARE(trayTenths(250), 10);
+}
+
+void TestDarkstarGui::lowBatteryNotifiesOnceUntilCharged(){
+    using DarkstarLights::lowBatteryDue;
+    bool warned = false;
+    QVERIFY(!lowBatteryDue(21, true, true, warned));
+    QVERIFY(lowBatteryDue(20, true, true, warned));
+    // Not again while it keeps draining, or wobbles around the limit
+    QVERIFY(!lowBatteryDue(19, true, true, warned));
+    QVERIFY(!lowBatteryDue(24, true, true, warned));
+    QVERIFY(!lowBatteryDue(20, true, true, warned));
+    // Never while charging; once charged (even a little) it can warn again
+    QVERIFY(!lowBatteryDue(10, false, true, warned));
+    QVERIFY(lowBatteryDue(12, true, true, warned));
+    // Charged while ckb-next was not looking: only the level shows it
+    QVERIFY(!lowBatteryDue(25, true, true, warned));
+    QVERIFY(lowBatteryDue(20, true, true, warned));
+}
+
+void TestDarkstarGui::lowBatteryNotificationCanBeTurnedOff(){
+    using DarkstarLights::lowBatteryDue;
+    bool warned = false;
+    QVERIFY(!lowBatteryDue(5, true, false, warned));
+    // Turned on while already low: warns straight away, but turning it off and on does not repeat it
+    QVERIFY(lowBatteryDue(5, true, true, warned));
+    QVERIFY(!lowBatteryDue(5, true, false, warned));
+    QVERIFY(!lowBatteryDue(5, true, true, warned));
 }
 
 QTEST_MAIN(TestDarkstarGui)
