@@ -112,6 +112,11 @@ RebindWidget::RebindWidget(QWidget *parent) :
     connect(macroKeyDelegate, &QAbstractItemDelegate::closeEditor, this, onCloseEditor);
     connect(&macroLines, &QAbstractTableModel::dataChanged, this, &RebindWidget::regeneratePreview);
     connect(&macroLines, &QAbstractTableModel::modelReset, this, &RebindWidget::regeneratePreview);
+    // Editing an event by hand selects the macro, like recording one does. Otherwise a button that
+    // already has a binding (e.g. wheel left/right) keeps it, as applyChanges() checks macros last.
+    connect(&macroLines, &QAbstractTableModel::dataChanged, this, [this](){
+        setBox(ui->macroPreview);
+    });
     ui->tableView->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     ui->tableView->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
 }
@@ -572,6 +577,9 @@ void RebindWidget::setBox(QWidget* box){
     if(box != ui->programKpBox && box != ui->programKrBox){
         ui->programKpButton->setChecked(false);
         ui->programKrButton->setChecked(false);
+        // applyChanges() checks programs before macros, so leftover text would win over a macro
+        ui->programKpBox->clear();
+        ui->programKrBox->clear();
     }
     // Clear macro panel
     if (box != ui->macroPreview) {
