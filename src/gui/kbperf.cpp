@@ -511,7 +511,11 @@ void KbPerf::applyIndicators(int modeIndex, const bool indicatorState[HW_I_COUNT
     const bool batteryLights = darkstar && _batteryIndicator && batteryBand != DarkstarLights::UNKNOWN;
     if(batteryLights){
         QRgb colors[3];
-        DarkstarLights::colors(batteryBand, darkstarLightsOff(_batteryTimeout, darkstarBatteryInUse, _batteryOnLimit), colors);
+        const bool off = darkstarLightsOff(_batteryTimeout, darkstarBatteryInUse, _batteryOnLimit);
+        if(batteryCharging == BATT_STATUS_CHARGING)
+            DarkstarLights::chargingColors(batteryPercent, batteryBand, off, colors);
+        else
+            DarkstarLights::colors(batteryBand, off, colors);
         setDarkstarDpiLights(colors);
     }
     // Darkstar main lights: after their own timeout or in-use limit every other LED turns off,
@@ -641,6 +645,7 @@ void KbPerf::setBattery(uint battery, BatteryStatus charging)
     batteryCharging = charging;
     // Darkstar battery lights (battery is a percentage)
     if(battery <= 100){
+        batteryPercent = battery;
         batteryBand = DarkstarLights::nextBand(battery, batteryBand);
         // Count the first reading as activity, so the lights show before the mouse is used
         if(!lastDarkstarActivity.isValid())

@@ -234,7 +234,7 @@ void KbLightWidget::setDarkStar(){
     // Battery level on the three DPI lights. When it is off, those lights are coloured here
     // like any other zone.
     batteryBox = new QCheckBox(tr("Show battery level on DPI lights"), this);
-    batteryBox->setToolTip(tr("3 green: 66 % or more, 2 blue: 33 % to 65 %, 1 red: below 33 %."));
+    batteryBox->setToolTip(tr("3 green: 66 % or more, 2 blue: 33 % to 65 %, 1 red: below 33 %.\nWhile charging: the same lights in orange, then 3 green from 90 %."));
 
     const QString onLimitTip = tr("Seconds of mouse activity before the lights turn off, even while the mouse is still in use. "
                                   "They come back on when the mouse is moved after resting for the cool-down. 0 = never.");

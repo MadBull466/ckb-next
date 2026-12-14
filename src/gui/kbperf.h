@@ -203,6 +203,7 @@ private:
     int _batteryCooldown = DarkstarLights::DEFAULT_COOLDOWN_S;
     int _lightsCooldown = DarkstarLights::DEFAULT_COOLDOWN_S;
     DarkstarLights::Band batteryBand = DarkstarLights::UNKNOWN;
+    uint batteryPercent = 0;
     QElapsedTimer lastDarkstarActivity;
     // Darkstar: start of the current period of use, for the main lights and the battery lights
     // (they differ when their cool-downs differ)

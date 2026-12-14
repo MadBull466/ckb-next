@@ -337,8 +337,8 @@ void Kb::checkLowBattery(){
 }
 
 void Kb::updateBattery(){
-    // Darkstar: no reads while the mouse is idle, so it can sleep
-    if(_model == KeyMap::DARKSTAR && DarkstarLights::isTimeUp(darkstarLastActivity, DarkstarLights::BATTERY_READ_IDLE_S)){
+    // Darkstar: no reads while the mouse is idle, so it can sleep (it does not need to while charging)
+    if(_model == KeyMap::DARKSTAR && batteryStatus != BatteryStatus::BATT_STATUS_CHARGING && DarkstarLights::isTimeUp(darkstarLastActivity, DarkstarLights::BATTERY_READ_IDLE_S)){
         darkstarBatteryPaused = true;
         batteryTimer->stop();
         return;

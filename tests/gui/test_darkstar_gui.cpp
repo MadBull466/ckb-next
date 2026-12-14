@@ -127,6 +127,7 @@ private slots:
     void bandsChangeOnlyPastTheHysteresis();
     void colorsShowThreeTwoOrOneLights();
     void idleOrUnknownTurnsAllLightsOff();
+    void chargingShowsOrangeThenGreenFromNinety();
     void timeoutTurnsTheLightsOffAfterTheSetTime();
     void timeoutZeroNeverTurnsTheLightsOff();
     void mainLightsTimeoutIsNeverByDefault();
@@ -321,6 +322,31 @@ void TestDarkstarGui::idleOrUnknownTurnsAllLightsOff(){
     QRgb c[3];
     colors(UNKNOWN, false, c);
     QCOMPARE(c[0], off); QCOMPARE(c[1], off); QCOMPARE(c[2], off);
+}
+
+void TestDarkstarGui::chargingShowsOrangeThenGreenFromNinety(){
+    using DarkstarLights::chargingColors;
+    const QRgb off = qRgb(0, 0, 0), green = qRgb(0, 255, 0), orange = DarkstarLights::CHARGING_COLOR;
+    QRgb c[3];
+    // As many lights as without charging
+    chargingColors(10, LOW, false, c);
+    QCOMPARE(c[0], orange); QCOMPARE(c[1], off); QCOMPARE(c[2], off);
+    chargingColors(50, MEDIUM, false, c);
+    QCOMPARE(c[0], orange); QCOMPARE(c[1], orange); QCOMPARE(c[2], off);
+    for(uint percent : {68u, 89u}){
+        chargingColors(percent, HIGH, false, c);
+        QCOMPARE(c[0], orange); QCOMPARE(c[1], orange); QCOMPARE(c[2], orange);
+    }
+    for(uint percent : {90u, 100u}){
+        chargingColors(percent, HIGH, false, c);
+        QCOMPARE(c[0], green); QCOMPARE(c[1], green); QCOMPARE(c[2], green);
+    }
+    // The timeouts still turn them off
+    const QList<QPair<uint, Band>> allLevels{{10, LOW}, {50, MEDIUM}, {70, HIGH}, {95, HIGH}};
+    for(const auto& level : allLevels){
+        chargingColors(level.first, level.second, true, c);
+        QCOMPARE(c[0], off); QCOMPARE(c[1], off); QCOMPARE(c[2], off);
+    }
 }
 
 void TestDarkstarGui::mainLightsTimeoutIsNeverByDefault(){

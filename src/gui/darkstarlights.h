@@ -7,13 +7,15 @@
 //   limit, never by default.
 // - Battery lights: the battery level on the three DPI lights (dpiw0, dpiw1, dpiw2),
 //   3 green (high), 2 blue (medium) or 1 red (low), with their own timeout (30 s by default)
-//   and their own in-use limit (never by default).
+//   and their own in-use limit (never by default). While charging, the same number of lights
+//   is orange instead, and all three turn green at CHARGED_PERCENT.
 // - In-use limit: counted from the first mouse activity after a rest of at least the
 //   cool-down (each light group has its own, 3 s by default). Once the limit is reached the
 //   lights stay off while the mouse is in use; after a rest that long, moving the mouse
 //   turns them back on and starts the count again.
 // - Battery reads: ckb-next stops reading the battery after BATTERY_READ_IDLE_S without
-//   mouse activity, so the mouse can sleep, and reads it again with the next activity.
+//   mouse activity, so the mouse can sleep, and reads it again with the next activity. It
+//   keeps reading while the mouse charges, so the lights follow the level.
 // - DPI change: the DPI lights show the new DPI stage in turquoise for 3 seconds, then go back.
 
 #include <QColor>
@@ -44,6 +46,10 @@ const int DEFAULT_COOLDOWN_S = 3;
 // A DPI change shows the new DPI stage on the three DPI lights for this long, in this colour
 const int DPI_SHOW_MS = 3000;
 const QRgb DPI_COLOR = qRgb(64, 224, 208);   // turquoise
+
+// While charging, the battery lights are this colour until CHARGED_PERCENT, where they turn green
+const QRgb CHARGING_COLOR = qRgb(255, 100, 0);   // orange
+const uint CHARGED_PERCENT = 90;
 
 // DPI lights lit for a DPI stage, as bits: 1 = dpiw0 (bottom), 2 = dpiw1, 4 = dpiw2 (top).
 // Stages 1-5 go bottom light, bottom two, all three, top two, top light; the sniper
@@ -131,6 +137,16 @@ inline void colors(Band band, bool idle, QRgb out[3]){
         break;
     case UNKNOWN:
         break;
+    }
+}
+
+// The same lights while the mouse charges: orange, then all green from CHARGED_PERCENT
+inline void chargingColors(uint percent, Band band, bool idle, QRgb out[3]){
+    const bool charged = percent >= CHARGED_PERCENT;
+    colors(charged ? HIGH : band, idle, out);
+    for(int i = 0; i < 3 && !charged; i++){
+        if(out[i] != qRgb(0, 0, 0))
+            out[i] = CHARGING_COLOR;
     }
 }
 
