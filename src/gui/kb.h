@@ -152,6 +152,9 @@ public:
     bool showBatteryIndicator;
 
     // Darkstar: notify when the battery is low (see DarkstarLights::lowBatteryDue)
+    const QString& settingsPath() const { return prefsPath; }
+    const QString& settingsLoadPath() const { return loadPath; }
+
     bool hasLowBatteryNotification() const;
     bool lowBatteryNotification() const { return notifyLowBattery; }
     void lowBatteryNotification(bool enable);
@@ -264,7 +267,11 @@ private:
     bool iState[KbPerf::HW_I_COUNT];
 
     // CkbSettings path
-    QString prefsPath;
+    // Settings group this device is saved to, and the one it is loaded from. They differ only for
+    // a Darkstar that has no shared settings yet (see useSharedDarkstarSettings)
+    QString prefsPath, loadPath;
+    void useSharedDarkstarSettings();
+    bool sharesSettings() const;
 
     // Current firmware update file
     QString fwUpdPath;

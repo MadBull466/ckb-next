@@ -28,6 +28,10 @@ The Slipstream receiver also reports the `darkstar` model. The **Gestures** tab 
 
 All eight property assignments are verified on a Corsair Darkstar. Windows USB captures first showed writes to forward angle `0xB7` in degrees and to right angle `0xBA`. Hardware testing then confirmed the backward and left angle properties, and that clearing an enable property stops that gesture. All values persist across reconnects, daemon restarts and full power cycles over both wired USB and Slipstream. The manual checks below remain useful for re-testing after changes.
 
+## Profiles over USB and wireless
+
+The mouse reports its serial number over USB only. Through the Slipstream receiver the daemon names it `1b1c:1bb2-NoID`, so ckb-next used to treat the two as separate devices. The GUI now saves the Darkstar under that one name (`Devices/1B1C:1BB2-NOID`) however it is connected, so profiles, bindings, lighting and the battery options are shared. A mouse that has only been used over USB starts from its USB profiles. Settings saved earlier under the serial number stay in the file, unused. Two Darkstars on one PC share the same settings. The receiver keeps its own.
+
 ## Battery lights
 
 The Darkstar's three DPI lights (`dpiw0`-`dpiw2`) can show the battery level: 3 green above 66 %, 2 blue above 33 %, 1 red below (2 % hysteresis: high drops at 64 %, medium rises at 68 % and drops at 31 %, low rises at 35 %). They turn off after a timeout without mouse activity (movement, scrolling or a button) and on again with the next activity. ckb-next reads the battery level every 2 minutes (every 10 seconds for other devices), since each read goes over the air to the mouse. After 10 minutes without mouse activity it stops reading, so the mouse can sleep, and reads again as soon as the mouse is used. The daemon also stops its 50-second poll of the wireless Darkstar after 10 minutes without input (movement, scrolling, a button or a tilt) and resumes it with the next input. The mouse puts itself to sleep after 4 minutes idle, and any traffic from the PC can keep it awake.

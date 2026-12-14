@@ -120,7 +120,8 @@ Kb::Kb(QObject *parent, const QString& path) :
     if(!_maxDpi)
         _maxDpi = 12000;
 
-    prefsPath = "Devices/" + usbSerial;
+    prefsPath = loadPath = "Devices/" + usbSerial;
+    useSharedDarkstarSettings();
 
     hwModeCount = (_model == KeyMap::K95) ? 3 : 1;
     // Open cmd in non-blocking mode so that it doesn't lock up if nothing is reading
@@ -219,6 +220,32 @@ Kb::Kb(QObject *parent, const QString& path) :
     start();
 }
 
+void Kb::useSharedDarkstarSettings(){
+    // The Darkstar is one mouse, but reports its serial number over USB only: through the
+    // Slipstream receiver the daemon names it after its IDs instead. Use that name's settings
+    // for both, so the profiles are the same however it is connected. The receiver itself
+    // reports the same model and keeps its own.
+    if(_model != KeyMap::DARKSTAR || features.contains("dongle"))
+        return;
+    prefsPath = QStringLiteral("Devices/1B1C:1BB2-NOID");
+    // While switching, the other connection can still be listed: save its changes first
+    foreach(Kb* kb, activeDevices){
+        if(kb->prefsPath == prefsPath && kb->needsSave())
+            kb->save();
+    }
+    // Only used over USB so far: start from those profiles
+    if(!CkbSettings(prefsPath).value("Profiles").toString().trimmed().isEmpty())
+        loadPath = prefsPath;
+}
+
+bool Kb::sharesSettings() const {
+    foreach(const Kb* kb, activeDevices){
+        if(kb != this && kb->prefsPath == prefsPath)
+            return true;
+    }
+    return false;
+}
+
 Kb::~Kb(){
     // Save settings first
     save();
@@ -305,7 +332,7 @@ void Kb::checkLowBattery(){
     // Kept per mouse, not per Kb: a new Kb is made each time the mouse wakes up, and that
     // must not repeat the notification
     static QHash<QString, bool> warned;
-    if(DarkstarLights::lowBatteryDue(batteryLevel, batteryStatus == BatteryStatus::BATT_STATUS_DISCHARGING, notifyLowBattery, warned[usbSerial]))
+    if(DarkstarLights::lowBatteryDue(batteryLevel, batteryStatus == BatteryStatus::BATT_STATUS_DISCHARGING, notifyLowBattery, warned[prefsPath]))
         batteryIcon->notifyLowBattery(batteryLevel);
 }
 
@@ -370,8 +397,8 @@ void Kb::scrollSpeed(int newSpeed){
 void Kb::load(){
     if(prefsPath.isEmpty())
         return;
-    _needsSave = false;
-    CkbSettings settings(prefsPath);
+    _needsSave = loadPath != prefsPath;
+    CkbSettings settings(loadPath);
     // Read profiles
     KbProfile* newCurrentProfile = nullptr;
     QString current = settings.value("CurrentProfile").toString().trimmed().toUpper();
@@ -424,6 +451,10 @@ void Kb::load(){
 
 void Kb::save(){
     if(prefsPath.isEmpty())
+        return;
+    // Connected twice while switching between USB and wireless: without changes of its own,
+    // the one going away must not overwrite the other's
+    if(sharesSettings() && !needsSave())
         return;
     _needsSave = false;
     CkbSettings settings(prefsPath, true);

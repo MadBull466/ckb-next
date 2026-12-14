@@ -14,6 +14,7 @@
 > - "Turn the main lights off after being active for" and "Turn the battery lights off after being active for": the lights turn off after the mouse has been in use that long, even while it is still in use (**Never** by default). After the mouse rests for the cool-down set next to them (3 s by default), moving it turns them back on
 > - With "Use DPI indicator" ticked on the **Performance** tab, changing the DPI shows the new DPI stage on the three DPI lights in turquoise for 3 seconds: bottom light, bottom two, all three, top two, top light for stages 1–5
 > - Hovering over the Darkstar's battery tray icon shows the percentage ("Battery 72%")
+> - The same profiles and settings over USB and the Slipstream receiver. Bluetooth is not supported: ckb-next only works with USB devices
 > - A desktop notification when the Darkstar's battery is at 20% or below, switched on or off on the **Device** tab
 >
 > See [Darkstar tilt gesture setup and validation](src/daemon/darkstar-gestures.md) for details, and [tests/README.md](tests/README.md) for the unit tests.
